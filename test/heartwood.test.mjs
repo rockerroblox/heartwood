@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
@@ -36,7 +36,7 @@ test('living: unknown counts as living, old parents do not', () => {
 test('a shared copy holds no living names', () => { const t = grow([{ op: 'person', id: 'old', given: 'Old', surname: 'One', birth: { date: '1850' }, note: 'Ann Lee has the photo' }, { op: 'story', title: 'S', text: 'Told by Ann Lee', certainty: 'told' }], 'user', base()); const out = JSON.stringify(withoutLiving(t)) + writeGedcom(withoutLiving(t)); assert.doesNotMatch(out, /Ann|Bo\b/); assert.match(out, /Old/); });
 test('GEDCOM goes out and comes back', () => { const t = sampleTree(), list = readGedcom(writeGedcom(t)); assert.equal(list.length, Object.keys(t.people).length); const s = list.find((p) => p.given === 'Stanisław'); assert.equal(s.surname, 'Wrona'); assert.equal(list.find((p) => p.ref === s.father).given, 'Jan'); assert.equal(list.find((p) => p.ref === s.mother).given, 'Agnieszka'); });
 test('GEDCOM: siblings without named parents stay together', () => { const l = readGedcom('0 @A@ INDI\n1 NAME A /X/\n0 @B@ INDI\n1 NAME B /X/\n0 @F@ FAM\n1 CHIL @A@\n1 CHIL @B@\n0 TRLR'); assert.equal(l.length, 3); assert.ok(l[0].father); assert.equal(l[0].father, l[1].father); });
-test('the example follows its own rules', () => { const t = sampleTree(); for (const p of Object.values(t.people)) for (const k of ['father', 'mother']) if (p[k]) assert.ok(t.people[p[k]] && +p.birth.date - +t.people[p[k]].birth.date >= 15, `${p.id} ${k}`); for (const f of Object.values(t.famous)) for (const s of f.path) assert.ok(t.people[s.id]); });
+test('the example follows its own rules', () => { const t = sampleTree(); for (const p of Object.values(t.people)) for (const k of ['father', 'mother']) if (p[k] && t.people[p[k]].birth) assert.ok(+p.birth.date - +t.people[p[k]].birth.date >= 15, `${p.id} ${k}`); for (const f of Object.values(t.famous)) for (const s of f.path) assert.ok(t.people[s.id]); });
 test('sites for people only stay closed', () => { for (const u of ['https://www.familysearch.org/x', 'https://geneteka.genealodzy.pl/', 'https://www.ancestry.co.uk/', 'https://www.freebmd.org.uk/', 'https://search.geshergalicia.org/']) assert.equal(whoMay(u).who, 'person', u); assert.equal(whoMay('https://archive.org/details/x').who, 'program'); assert.equal(whoMay('https://notfamilysearch.org/').who, 'unknown'); });
 test('robots.txt', () => { const r = 'User-agent: bad\nDisallow: /\n\nUser-agent: *\nDisallow: /cgi/\nAllow: /cgi/ok\nDisallow: /*?q='; assert.equal(robotsAllow(r, '/a'), true); assert.equal(robotsAllow(r, '/cgi/x'), false); assert.equal(robotsAllow(r, '/cgi/ok/1'), true); assert.equal(robotsAllow(r, '/s?q=1'), false); assert.equal(robotsAllow('', '/'), true); });
 test('every site builds a safe link', () => { for (const k of Object.keys(SITES)) assert.match(need(k, { surname: 'Żak & Co', given: 'Jan', place: 'Kraków, Małopolskie', from: '1880', to: '1890', record: 'birth' }).places[0].url, /^https:\/\//); assert.match(need('geneteka', { surname: 'Wrona', place: 'Tarnów, Małopolskie' }).places[0].url, /w=06mp/); });
@@ -55,6 +55,16 @@ test('checklist: a record with several sites, a retry with a reason, and a resul
   assert.throws(() => grow({ op: 'task', id: k.id, state: 'done', found: ['nope'] }, 'agent', t), /No record/);
 });
 test('gaps: nearest people first, and a living person is a question for the family', () => { const t = base(); t.livingIds = ['me', 'dad']; const l = gaps(t); assert.equal(l[0].person, 'dad'); assert.equal(l[0].record, 'home'); });
+test('outlines: a role is enough, they stay unproven, and naming one keeps the same person', () => {
+  let t = grow([{ op: 'person', id: 'x', role: 'Dad’s mother', parentOf: 'dad', as: 'mother', seeking: true }], 'user', base()); assert.equal(t.people.x.seeking, true); t.livingIds = [];
+  assert.ok(gaps(t).some((g) => g.person === 'dad'), 'an outline is still a gap'); assert.ok(!gaps(t).some((g) => g.person === 'x'));
+  t = grow({ op: 'person', id: 'x', clue: 'She lived in Leeds' }, 'agent', t); assert.equal(t.people.x.seeking, true); assert.match(JSON.stringify(withoutLiving(t)), /Not found yet/); assert.doesNotMatch(JSON.stringify(withoutLiving(t)), /Leeds|Dad’s/);
+  t = grow({ op: 'person', id: 'x', given: 'Ada', surname: 'Hill' }, 'agent', t); assert.equal(t.people.x.seeking, false); assert.equal(t.people.dad.mother, 'x'); assert.ok(t.people.x.named);
+});
+test('while you were away: only what the agent found since the page closed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hw-')); writeFileSync(join(dir, 'visit.json'), JSON.stringify({ left: Date.now() - 36e5 })); const t = grow([{ op: 'person', id: 'late', given: 'Late', parentOf: 'me', as: 'mother' }], 'agent', base()); writeFileSync(join(dir, 'tree.json'), JSON.stringify(t));
+  const s = await startServer(dir); try { const r = await fetch(`http://127.0.0.1:${s.port}/api/events?k=${s.token}`), { value } = await r.body.getReader().read(); assert.deepEqual(JSON.parse(new TextDecoder().decode(value).slice(6)).away, ['late']); } finally { s.stop(); }
+});
 test('pictures: only real file names, and only published ones are shared', () => {
   assert.throws(() => grow({ op: 'story', title: 'a', text: 'b', images: [{ file: '../../x.png' }] }), /picture needs/);
   assert.throws(() => grow({ op: 'place', place: '__proto__', text: 'x' }), /needs its name/);

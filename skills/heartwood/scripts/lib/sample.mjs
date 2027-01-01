@@ -95,7 +95,8 @@ export function sampleTree() {
   want('storr', { title: 'Baptism of Thomas Storr', record: 'birth', person: 'pffmmff', state: 'reading', why: '' });
   want('wrona', { title: 'Baptism of Stanisław Wrona', record: 'birth', person: 'pfmf', state: 'done', result: 'Names both parents, and the house number', found: ['wrona-baptism'] });
   want('ashworth', { title: 'Census page for the Ashworths', record: 'census', person: 'pfff', state: 'done', result: 'Puts Arthur in Oldham in 1911', found: ['ashworth-census'] });
-  const time = (n) => new Date(Date.now() - n * 6e4).toISOString();
-  t.web = [['read', 'en.wikipedia.org', 'https://en.wikipedia.org/wiki/Brody', 3], ['search', 'Brody Jewish marriages 1890s', '', 4], ['read', 'agad.gov.pl', 'https://agad.gov.pl/', 11], ['search', 'Storr whaler Whitby', '', 19], ['read', 'thegazette.co.uk', 'https://www.thegazette.co.uk/', 26]].map(([kind, text, url, n]) => ({ kind, text, url, at: time(n) })); t.webCount = 42;
+  const sketch = (id, role, note, clue, x = {}) => { t.people[id] = { id, role, note, clue, certainty: 'told', spouses: [], sources: [], father: null, mother: null, by: 'user', ...x }; };
+  sketch('canada', 'Halina’s sister who went to Canada', 'A baker, maybe called Rose.', 'A Róża Wrona, 24, sailed from Gdynia to Halifax in 1930. Her town matches. Her age is two years out.', { seeking: true });
+  sketch('pmmmm', 'Nora’s mother', 'She sang in church.', 'Nora’s baptism should name her. Your agent is working out which Boston parish.', { sex: 'female', seeking: true }); t.people.pmmm.mother = 'pmmmm';
   return t;
 }

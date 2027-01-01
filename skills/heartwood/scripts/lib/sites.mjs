@@ -89,8 +89,8 @@ export function gaps(tree, limit = 12) {
   const out = [], seen = new Set(), todo = [[tree.root, 0]];
   while (todo.length) {
     const [id, g] = todo.shift(), p = tree.people[id]; if (!p || seen.has(id)) continue; seen.add(id);
-    if (g > 0) { const has = (w) => Object.values(tree.sources).some((s) => s.people?.includes(id) && new RegExp(w, 'i').test(s.title)), living = tree.livingIds?.includes(id);
-      const missing = [!p.father && 'father', !p.mother && 'mother'].filter(Boolean);
+    if (g > 0 && (p.given || p.surname)) { const has = (w) => Object.values(tree.sources).some((s) => s.people?.includes(id) && new RegExp(w, 'i').test(s.title)), living = tree.livingIds?.includes(id);
+      const un = (x) => !tree.people[x]?.given && !tree.people[x]?.surname, missing = [un(p.father) && 'father', un(p.mother) && 'mother'].filter(Boolean);
       if (living) { if (missing.length) out.push({ person: id, generation: g, record: 'home', why: `May be living. Ask the family for the certificate that names the ${missing.join(' and ')}` }); }
       else if (missing.length) out.push({ person: id, generation: g, record: has('marriage|wedding') ? 'birth' : 'marriage', why: `Should name the ${missing.join(' and ')}` });
       else if (!p.sources?.length && p.certainty !== 'proven') out.push({ person: id, generation: g, record: 'birth', why: 'Nothing proves this person yet' }); }

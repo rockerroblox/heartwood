@@ -29,7 +29,7 @@ Tell them in one line that the creator is open. If the browser did not open, giv
 
 ## 2. The loop
 
-1. `next` returns events and a short copy of the tree. Event types: `start`, `person`, `edit`, `note`, `story`, `file`, `import`, `answer`, `request`, `plan`, `rejected`, `nothing`.
+1. `next` returns events and a short copy of the tree. Event types: `start`, `person`, `outline`, `edit`, `note`, `story`, `file`, `import`, `answer`, `request`, `plan`, `rejected`, `nothing`.
 2. Push a `plan` of three to eight steps within a minute, so they see where this is going. Mark one `doing`.
 3. Work one step. Use `HW say "Reading the 1911 census"` when you change what you are doing.
 4. Push each find as soon as you have it. Do not save them up. One find, one fade.
@@ -55,7 +55,7 @@ HW who https://...                        # may a program open this?
 ```
 
 - Use it a lot: town histories, local newspapers, cemetery lists, directories, archive guides, old spellings. It also tells you which record to ask for, and where that record is kept.
-- The family sees each search and page live. Use plain search words.
+- The family can see what you are reading. Use plain search words.
 - It opens a site only if the archive register or the site's own robots.txt allows it, and goes as slowly as the site asks. **When it refuses, stop.** Never try the page with another tool, a browser, a cached copy or the user's signed-in account.
 
 ### What the family fetches: the checklist
@@ -71,7 +71,7 @@ HW need gesher,jri --record marriage --surname Roth --given Chaja --place Brody 
 2. `--record` is birth, marriage, death, census, ship, military, naturalization, grave, holocaust or newspaper. `--why` is one short sentence. `--look` says how to spot the right entry.
 3. Do your homework with Context.dev first, so the spelling, place and years are right. The family's time is worth more than yours.
 4. For papers at home, push a `task` with `"kind": "record"`, a title and a `why`, and no places. For a memory, use `"kind": "relative"` and one `question`.
-5. Keep at most eight open. Never ask twice for the same record.
+5. Keep at most eight open. Never ask twice for the same record. The best one pops up in the corner with its links, so \`why\` must make sense on its own.
 
 When a file arrives, `next` gives you its path, and the checklist item in `need`. Read it straight away, then **close the item in the same push as the find**:
 
@@ -83,6 +83,15 @@ When a file arrives, `next` gives you its path, and the checklist item in `need`
 - Cannot read it, or the wrong page? `{"op": "task", "id": "<item>", "state": "again", "problem": "The left edge is cut off. Can you take it again?"}`. Say exactly what to change.
 - A file with no item came from the pile at home. Work out what it is, and close an item if it fits one.
 - `nothing` means they looked and it is not there. Note which site and years, and try another route.
+
+### People without a name
+
+The family can sketch someone by role, such as "Grandad's sister". They show as a dashed outline. An `outline` event asks you to find out who it was.
+
+- Push a `clue` on that same `id` whenever you learn something: the best lead so far and what is missing, in one or two sentences. It stays an outline.
+- When a record gives the name, push `given` and `surname` on the same `id` and link them to the family. Never add a second person.
+- Sketch people yourself when a record shows someone must have existed, such as an unnamed wife: `{"op": "person", "role": "Jan's first wife", "clue": "..."}`.
+- Cannot find more? Push `"seeking": false` with a last `clue` that says what would settle it.
 
 ### Pictures
 

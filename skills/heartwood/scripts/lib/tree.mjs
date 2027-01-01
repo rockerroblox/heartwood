@@ -1,6 +1,6 @@
 // The family tree itself: one plain object, changed only through apply().
 export const CERTAINTY = ['proven', 'likely', 'possible', 'told'];
-const PERSON = ['given', 'surname', 'maiden', 'sex', 'birth', 'death', 'occupation', 'father', 'mother', 'spouses', 'note', 'certainty', 'sources', 'living', 'why', 'altNames'];
+const PERSON = ['given', 'surname', 'maiden', 'sex', 'birth', 'death', 'occupation', 'father', 'mother', 'spouses', 'note', 'certainty', 'sources', 'living', 'why', 'altNames', 'role', 'clue', 'seeking'];
 const NOW = () => new Date().toISOString();
 
 export const empty = (name = 'My family') => ({
@@ -17,7 +17,7 @@ export function newId(box, hint) {
   return id;
 }
 export const yearOf = (d) => { const m = /(?<!\d)(1[0-9]{3}|20\d{2})(?!\d)/.exec(typeof d === 'object' ? d?.date || '' : d || ''); return m ? +m[1] : null; };
-export const fullName = (p) => [p?.given, p?.surname].filter(Boolean).join(' ') || 'Unknown';
+export const fullName = (p) => [p?.given, p?.surname].filter(Boolean).join(' ') || p?.role || 'Unknown';
 export const safeUrl = (u) => { try { const x = new URL(u); return ['http:', 'https:'].includes(x.protocol) ? x.href : ''; } catch { return ''; } };
 
 // The latest year this person can have been born, from their own record or from their children.
@@ -98,10 +98,14 @@ export function apply(tree, ops, who = 'agent') {
           else if (k === 'father' || k === 'mother') p[k] = op[k] || null;
           else if (k === 'spouses' || k === 'altNames') p[k] = (op[k] || []).map((x) => text(x, 120));
           else if (k === 'sources') p.sources = sources(op.sources);
+          else if (k === 'seeking') p.seeking = !!op.seeking;
           else if (k === 'living') p.living = op.living == null ? undefined : !!op.living;
           else if (k !== 'certainty') p[k] = text(op[k]);
         }
         if ('photo' in op) p.photo = picture(op.photo);
+        // An outline keeps being looked for until it has a name.
+        if (who === 'agent' && old && !('seeking' in op) && (p.given || p.surname)) p.seeking = false;
+        const named = old && !old.given && !old.surname && (p.given || p.surname);
         p.certainty = grade(op.certainty ?? p.certainty, p.sources);
         t.people[id] = p;
         for (const k of ['father', 'mother']) if (p[k]) {
@@ -121,7 +125,7 @@ export function apply(tree, ops, who = 'agent') {
           if (!p.sex) p.sex = slot === 'father' ? 'male' : 'female';
         }
         for (const s of p.spouses) { const o = need('people', s, 'person'); if (!o.spouses.includes(id)) o.spouses.push(id); }
-        if (who === 'agent') { p.review = true; say('person', `${old ? 'Updated' : 'Found'} ${fullName(p)}`, id); }
+        if (who === 'agent') { p.review = true; if (named) p.named = NOW(); say('person', `${old && !named ? 'Updated' : 'Found'} ${fullName(p)}`, id); }
         if (!t.root) t.root = id;
         out.push(id); break;
       }
@@ -219,7 +223,7 @@ export function apply(tree, ops, who = 'agent') {
 export function withoutLiving(tree) {
   const t = structuredClone(tree);
   const hide = new Set(Object.keys(t.people).filter((id) => isLiving(tree, id)));
-  for (const id of hide) { const p = t.people[id]; t.people[id] = { id, given: 'Living', surname: '', sex: p.sex, father: p.father, mother: p.mother, spouses: p.spouses, sources: [], certainty: p.certainty, hidden: true }; }
+  for (const id of hide) { const p = t.people[id]; const blank = !p.given && !p.surname; t.people[id] = { id, given: blank ? '' : 'Living', surname: '', role: blank ? 'Not found yet' : undefined, sex: p.sex, father: p.father, mother: p.mother, spouses: p.spouses, sources: [], certainty: p.certainty, hidden: true }; }
   const touches = (x) => (x.people || []).some((p) => hide.has(p));
   const names = [...hide].map((id) => fullName(tree.people[id])).filter((n) => n.includes(' ')).map((n) => n.toLowerCase());
   const mentions = (x) => names.some((n) => JSON.stringify(x).toLowerCase().includes(n));

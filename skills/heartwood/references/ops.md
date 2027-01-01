@@ -11,7 +11,7 @@
 
 | op | Fields |
 |---|---|
-| `person` | `id` to change someone, leave out to add. `given`, `surname` (at birth), `altNames`, `sex` (male, female), `birth`, `death`, `occupation`, `note`, `certainty`, `sources`, `why`, `parentOf` + `as`, `father`, `mother`, `spouses`, `living` |
+| `person` | `id` to change someone, leave out to add. `given`, `surname` (at birth), `altNames`, `sex` (male, female), `birth`, `death`, `occupation`, `note`, `certainty`, `sources`, `why`, `parentOf` + `as`, `father`, `mother`, `spouses`, `living`. For someone unnamed: `role`, `clue`, `seeking` |
 | `source` | `title` and one of `url`, `reference`, `file`. Also `archive`, `date`, `language`, `original`, `translation`, `note`, `people`. For a dropped file use the `file` name from the event |
 | `story` | `title`, `text` (blank line between paragraphs), `year`, `place`, `people`, `sources`, `certainty`, `images` (a list: the first is the cover, the others sit between paragraphs) |
 | `place` | `place` exactly as written in `birth.place`, `text` (one or two lines on the town and the family), `photo`. Shows on the map's journey |

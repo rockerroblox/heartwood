@@ -21,7 +21,9 @@ export function startServer(dir, { port = 0, sample = false, keyFile = KEY_FILE 
   if (tree.sample) tree = sampleTree(); // always the newest example
   const token = randomBytes(24).toString('hex');
   const save = (f, v) => { writeFileSync(`${f}.tmp`, JSON.stringify(v, null, 1)); renameSync(`${f}.tmp`, f); };
-  const streams = new Set(), waiting = new Set();
+  const streams = new Set(), waiting = new Set(), visit = join(dir, 'visit.json');
+  // What the agent found since the page was last open.
+  const away = () => { const at = load(visit, {}).left; if (!at || tree.sample || streams.size || Date.now() - at < 60_000) return []; const since = new Date(at).toISOString(); return ['people', 'stories', 'famous', 'sources'].flatMap((b) => Object.values(tree[b]).filter((x) => x.by === 'agent' && x.added > since || x.named > since).map((x) => x.id)); };
 
   const view = () => ({ ...tree, held: outbox.filter((e) => !e.sent).map(({ id, type, label }) => ({ id, type, label })), sending: outbox.filter((e) => e.sent).length, pendingIds: outbox.flatMap((e) => e.ids || []), listening: waiting.size > 0, key: !!findKey(process.env, keyFile),
     livingIds: Object.keys(tree.people).filter((id) => isLiving(tree, id)) });
@@ -58,8 +60,8 @@ export function startServer(dir, { port = 0, sample = false, keyFile = KEY_FILE 
 
       if (at === 'GET /api/state') return reply(view());
       if (at === 'GET /api/events') {
-        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.write(`data: ${JSON.stringify(view())}\n\n`);
-        streams.add(res); const beat = setInterval(() => res.write(': \n\n'), 20_000); req.on('close', () => { streams.delete(res); clearInterval(beat); }); return;
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.write(`data: ${JSON.stringify({ ...view(), away: away() })}\n\n`);
+        streams.add(res); const beat = setInterval(() => res.write(': \n\n'), 20_000); req.on('close', () => { streams.delete(res); clearInterval(beat); if (!streams.size) try { save(visit, { left: Date.now() }); } catch {} }); return;
       }
       if (at === 'POST /api/user') { // the family changed something
         const b = await json(req), ids = change(b.ops || [], 'user');
