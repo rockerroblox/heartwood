@@ -18,7 +18,7 @@
 | `famous` | `photo`, `name`, `known`, `years`, `relation`, `sources`, `path`: a list from the root to them, each `{"id" or "name", "certainty", "sources", "note"}`. Put "Shared ancestor" in the note of that person |
 | `plan` | `steps`: the whole list, each `{"id", "title", "why", "state", "result", "region"}`. States: done, doing, next, skipped |
 | `step` | `id`, `state`, `result` |
-| `task` | A checklist item. `title`, `why`, `look`, `person`, `kind` (record or relative), `question`, `places` as `[{"site", "url", "cost"}]`, `fields` as `[["Surname", "Roth"]]`. `HW need` fills these in for you. To close one: `id`, `state` (done, or again with `problem`), `result`, `found` (ids of sources) |
+| `task` | A checklist item. `title`, `why`, `look`, `person`, `kind` (record or relative), `question`, `places` as `[{"key": "familysearch"}]` for a site from `HW sites`, or `[{"site", "url", "cost"}]` for any other, `search` as `{"surname", "given", "place", "from", "to", "born", "spouse", "father", "mother", "sex", "region"}`. The links are filled in from `search` and the person. `HW need` does all this for you. To close one: `id`, `state` (done, or again with `problem`), `result`, `found` (ids of sources) |
 | `say` | `text` |
 | `remove` | `kind` (people, stories, famous, sources), `id`. Only your own finds that the family has not kept yet |
 

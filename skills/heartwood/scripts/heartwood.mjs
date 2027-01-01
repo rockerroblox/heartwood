@@ -118,8 +118,8 @@ const commands = {
     const g = await getPhoto(p.image), file = `${Date.now().toString(36)}-commons${g.ext}`; mkdirSync(join(dir, 'files'), { recursive: true }); writeFileSync(join(dir, 'files', file), g.data);
     print({ file, caption: `${p.title}${p.date ? `, ${p.date}` : ''}`, credit: [p.by, p.licence, 'Wikimedia Commons'].filter(Boolean).join(', '), source: p.page });
   },
-  async need() { const op = need(args[0], flag); print(await call('/api/agent/push', { method: 'POST', body: { ops: [op] } })); op.places.forEach((p) => print(p.url)); },
-  sites() { for (const [k, s] of Object.entries(SITES)) if (!flag.region || s.regions.includes(flag.region)) print(`${k.padEnd(18)} ${s.name} (${s.cost})${s.full ? '' : ', words to copy'}`); },
+  async need() { const op = need(args[0], flag); const r = await call('/api/agent/push', { method: 'POST', body: { ops: [op] } }); print(r); (await call('/api/state')).tasks[r.ids[0]]?.places.forEach((p) => print(`${p.ready ? 'filled in' : 'form only, the family copies the words'}  ${p.url}`)); },
+  sites() { for (const [k, s] of Object.entries(SITES)) if (!flag.region || s.regions.includes(flag.region)) print(`${k.padEnd(18)} ${s.name} (${s.cost})${s.full ? ', link fills in the search' : ', form only, words to copy'}`); },
   who() { const w = mayRead(args[0]); print(`${w.name}: ${w.ok ? (w.who === 'unknown' ? 'open if its robots.txt agrees' : 'open to programs') : 'people only'}. ${w.why}`); },
   async stop() { await call('/api/stop', { method: 'POST' }); print('Closed. The tree is saved.'); },
   help() { print(`node heartwood.mjs <command> [--dir folder]\n

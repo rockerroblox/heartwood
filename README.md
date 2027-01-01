@@ -75,7 +75,7 @@ Follow your family from town to town on a map. Switch to Origins to see where ea
 <td valign="top">
 <img src="docs/checklist.webp" alt="A checklist of records with links to the sites that may hold them">
 <h3>A checklist, with links</h3>
-Some archives only let people in. Open the link, paste a screenshot, and your agent reads it and ticks it off.
+Some archives only let people in. Where the site allows it, the link opens with the search already filled in. Paste a screenshot, and your agent reads it and ticks it off.
 </td>
 <td valign="top">
 <img src="docs/outline.webp" alt="A dashed outline of a person, with the best clue so far">

@@ -1,4 +1,5 @@
 // The family tree itself: one plain object, changed only through apply().
+import { basics, cleanSearch, fillIn, siteKey, SITES, titleFor } from './sites.mjs';
 export const CERTAINTY = ['proven', 'likely', 'possible', 'told'];
 const PERSON = ['given', 'surname', 'maiden', 'sex', 'birth', 'death', 'occupation', 'father', 'mother', 'spouses', 'note', 'certainty', 'sources', 'living', 'why', 'altNames', 'role', 'clue', 'seeking'];
 const NOW = () => new Date().toISOString();
@@ -195,13 +196,15 @@ export function apply(tree, ops, who = 'agent') {
       case 'order': if (Array.isArray(op.ids)) t.plan.sort((a, b) => op.ids.indexOf(a.id) - op.ids.indexOf(b.id)); break;
       case 'task': {
         const old = op.id && Object.hasOwn(t.tasks, op.id) ? t.tasks[op.id] : null;
+        if (!old && !op.title && op.search && op.person) op.title = titleFor(op.record, fullName(need('people', op.person, 'person')));
         const id = old ? op.id : newId(t.tasks, op.id || op.title);
         const k = { ...(old || { id, by: who, added: NOW(), state: 'open', files: [] }) };
         for (const f of ['title', 'why', 'site', 'kind', 'question', 'person', 'look', 'answer', 'record', 'result', 'problem']) if (f in op) k[f] = text(op[f], f === 'answer' ? 20000 : 600);
         if ('url' in op) k.url = safeUrl(op.url);
         if (k.person) need('people', k.person, 'person');
         if (op.found) k.found = sources(op.found);
-        if (op.places) k.places = op.places.slice(0, 6).map((p) => ({ site: text(p.site, 80), url: safeUrl(p.url), cost: text(p.cost, 60) || '', ready: !!p.ready, rules: p.rules ? safeUrl(p.rules) : '' })).filter((p) => p.url);
+        if (op.places) k.places = op.places.slice(0, 6).map((p) => (p.key && Object.hasOwn(SITES, p.key) ? fillIn(p.key, {}) : { site: text(p.site, 80), url: safeUrl(p.url), cost: text(p.cost, 60) || '', ready: !!p.ready, rules: p.rules ? safeUrl(p.rules) : '' })).filter((p) => p.url);
+        if (op.search) k.search = { ...(k.search || {}), ...cleanSearch(op.search) };
         if (op.fields) k.fields = op.fields.slice(0, 12).map(([a, b]) => [text(a, 60), text(b, 160)]);
         if (op.state) { if (!['open', 'sent', 'reading', 'again', 'done', 'skipped'].includes(op.state)) throw new Error('A task is open, sent, reading, again, done or skipped'); if (op.state === 'again' && !(op.problem || k.problem)) throw new Error('Say what was wrong in "problem", so the family can fix it'); k.state = op.state; if (op.state === 'sent') k.problem = ''; }
         if (op.file && who === 'user') k.files = [...k.files, text(op.file, 200)];
@@ -215,8 +218,35 @@ export function apply(tree, ops, who = 'agent') {
       default: throw new Error(`Unknown op "${op.op}"`);
     }
   }
-  t.rev += 1;
+  fillLinks(t); t.rev += 1;
   return { tree: t, ids: out };
+}
+
+// What to search for: what the agent asked, then whatever the tree knows about the person.
+function searchFor(t, k) {
+  const q = { ...(k.search || {}) };
+  if (!k.search) for (const [a, b] of k.fields || []) { const f = { Surname: 'surname', 'First name': 'given', Place: 'place' }[a]; if (f) q[f] = b; if (a === 'Years') { const y = b.match(/\d{4}/g) || []; q.from = y[0]; q.to = y[1] || y[0]; } }
+  q.record ||= k.record || '';
+  const p = k.person && t.people[k.person], sure = (x) => x && x.certainty !== 'possible';
+  if (p && !isLiving(t, k.person)) {
+    const kin = (id) => { const x = id && t.people[id]; return sure(x) && !isLiving(t, id) ? [x.given, x.maiden || x.surname].filter(Boolean).join(' ') : ''; }, set = (key, v) => { if (!q[key] && v) q[key] = String(v); };
+    const born = yearOf(p.birth), died = yearOf(p.death), give = sure(p) ? 2 : 5; // a guess gets a wider range
+    set('given', p.given); set('surname', p.maiden || p.surname); set('sex', p.sex); if (sure(p)) set('born', born);
+    if (q.record === 'birth') { if (!q.from && !q.to && born) { q.from = String(born - give); q.to = String(born + give); } set('place', p.birth?.place); }
+    if (['death', 'grave'].includes(q.record)) { if (!q.from && !q.to && died) { q.from = String(died - give); q.to = String(died + give); } set('place', p.death?.place); }
+    set('father', kin(p.father)); set('mother', kin(p.mother)); if (q.record !== 'birth' && p.spouses?.length === 1) set('spouse', kin(p.spouses[0]));
+  }
+  for (const key of Object.keys(q)) if (!q[key] || q[key] === '-') delete q[key];
+  return q;
+}
+// Keeps every open link filled in, so it gets better as the tree learns more.
+export function fillLinks(t) {
+  for (const k of Object.values(t.tasks || {})) {
+    if (!k.places?.length || !['open', 'again', 'sent'].includes(k.state)) continue;
+    const q = searchFor(t, k); if (k.search) k.fields = basics(q);
+    k.places = k.places.map((p) => { const key = p.key || siteKey(p.url); return key && Object.hasOwn(SITES, key) ? { ...fillIn(key, q), site: p.site || SITES[key].name } : p; });
+  }
+  return t;
 }
 
 // A copy that is safe to hand to other people.

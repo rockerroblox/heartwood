@@ -48,41 +48,73 @@ export function robotsAllow(txt, path, agent = '*') {
 const REGIONS = { 'dolnośląskie': '01ds', 'kujawsko-pomorskie': '02kp', lubelskie: '03lb', lubuskie: '04ls', 'łódzkie': '05ld', 'małopolskie': '06mp', mazowieckie: '07mz', warszawa: '71wa', opolskie: '08op', podkarpackie: '09pk', podlaskie: '10pl', pomorskie: '11pm', 'śląskie': '12sl', 'świętokrzyskie': '13sk', 'warmińsko-mazurskie': '14wm', wielkopolskie: '15wp', zachodniopomorskie: '16zp', ukraina: '21uk', 'białoruś': '22br', litwa: '23lt' };
 const plain = (s) => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase();
 export const genetekaRegion = (s) => Object.entries(REGIONS).find(([k]) => plain(s).includes(plain(k)))?.[1];
-const basics = (q) => [['Surname', q.surname], ['First name', q.given], ['Place', q.place], ['Years', [q.from, q.to].filter(Boolean).join(' to ')]].filter((x) => x[1]);
+// What a search knows, in words the family can copy.
+export const basics = (q) => [['Surname', q.surname], ['First name', q.given], ['Place', q.place], ['Years', [...new Set([q.from, q.to].filter(Boolean))].join(' to ')], ['Born about', q.record === 'birth' ? '' : q.born], ['Husband or wife', q.spouse], ['Father', q.father], ['Mother', q.mother]].filter((x) => x[1]).map(([a, b]) => [a, String(b)]);
+const ascii = (x) => String(x || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').trim();
+const split = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 1 ? [w.slice(0, -1).join(' '), w.at(-1)] : ['', w[0] || '']; }; // one word is a surname
+const mid = (q) => (q.from && q.to ? Math.round((+q.from + +q.to) / 2) : +q.from || +q.to || '');
+const reach = (q, steps) => { const n = q.from && q.to ? Math.ceil((q.to - q.from) / 2) : 2; return steps.find((x) => x >= n) ?? steps.at(-1); };
+const LIKE = { birth: 'birthLike', marriage: 'marriageLike', death: 'deathLike', grave: 'deathLike', census: 'residence' };
+const named = (q) => !!(q.surname || q.given), cyrillic = (x) => /\p{Script=Cyrillic}/u.test(x || '');
+const plus = (x) => encodeURI(ascii(x).replace(/[&?#=_]/g, ' ').trim().replace(/,\s*/g, '-').replace(/\s+/g, '+')), pair = (g, f) => (g || f ? `${plus(g)}${f ? `_${plus(f)}` : ''}` : '');
+const sex = (q, m, f) => ({ male: m, female: f })[q.sex];
+const BMD = { birth: 'Births', marriage: 'Marriages', death: 'Deaths' };
 
-// full: the link already holds the search. Otherwise the app shows the words to copy.
+// full: the link already holds the search. Otherwise the site only has a form, and the app gives the words to copy.
+// Link patterns for the sites below were checked against WikiTree Sourcer (MIT), which keeps them current.
 export const SITES = {
-  familysearch: { name: 'FamilySearch', regions: ['us', 'uk', 'poland', 'galicia', 'jewish', 'russia'], full: true, cost: 'free account', url: (q) => { const e = { birth: 'birthLike', marriage: 'marriageLike', death: 'deathLike' }[q.event] || 'any'; return link('https://www.familysearch.org/en/search/record/results', { 'q.givenName': q.given, 'q.surname': q.surname, [`q.${e}Date.from`]: q.from, [`q.${e}Date.to`]: q.to, [`q.${e}Place`]: q.place, 'q.spouseSurname': q.spouse }); } },
-  'familysearch-text': { name: 'FamilySearch full text', regions: ['us', 'uk', 'poland', 'galicia', 'jewish', 'russia'], full: true, cost: 'free account', url: (q) => link('https://www.familysearch.org/en/search/full-text/results', { 'q.text': [q.given, q.surname].filter(Boolean).map((w) => `+${w}`).join(' ') }) },
-  ancestry: { name: 'Ancestry', regions: ['us', 'uk', 'jewish'], full: true, cost: 'paid', url: (q) => `https://www.ancestry.com/search/?name=${encodeURIComponent(q.given || '')}_${encodeURIComponent(q.surname || '')}${q.from && q.event === 'birth' ? `&birth=${q.from}` : ''}` },
-  findagrave: { name: 'Find a Grave', regions: ['us', 'uk'], full: true, cost: 'free', url: (q) => link('https://www.findagrave.com/memorial/search', { firstname: q.given, lastname: q.surname }) },
+  familysearch: { name: 'FamilySearch', regions: ['us', 'uk', 'poland', 'galicia', 'jewish', 'russia'], full: named, cost: 'free account', url: (q) => { const e = LIKE[q.record] || 'any', [sg, sf] = split(q.spouse), [fg, ff] = split(q.father), [mg, mf] = split(q.mother); return link('https://www.familysearch.org/en/search/record/results', { 'q.givenName': q.given, 'q.surname': q.surname, 'q.sex': sex(q, 'Male', 'Female'), ...(e !== 'birthLike' && q.born ? { 'q.birthLikeDate.from': q.born - 2, 'q.birthLikeDate.to': +q.born + 2 } : {}), [`q.${e}Date.from`]: q.from, [`q.${e}Date.to`]: q.to, [`q.${e}Place`]: q.place, 'q.spouseGivenName': sg, 'q.spouseSurname': sf, 'q.fatherGivenName': fg, 'q.fatherSurname': ff, 'q.motherGivenName': mg, 'q.motherSurname': mf }); } },
+  'familysearch-text': { name: 'FamilySearch full text', regions: ['us', 'uk', 'poland', 'galicia', 'jewish', 'russia'], full: named, cost: 'free account', url: (q) => link('https://www.familysearch.org/en/search/full-text/results', { 'q.text': [q.given, q.surname].filter(Boolean).map((w) => `+${w}`).join(' ') }) },
+  ancestry: { name: 'Ancestry', regions: ['us', 'uk', 'jewish'], full: named, cost: 'paid', url: (q) => {
+    const at = (y, p) => (y || p ? `${y || ''}${p ? `_${plus(p)}` : ''}` : ''), e = { birth: 'birth', marriage: 'marriage', death: 'death', grave: 'death', census: 'residence' }[q.record];
+    const o = { name: pair(q.given, q.surname), birth: q.born || '', ...(e ? { [e]: at(e === 'residence' ? '' : mid(q), q.place) } : {}), gender: sex(q, 'm', 'f'), spouse: pair(...split(q.spouse)), father: pair(...split(q.father)), mother: pair(...split(q.mother)) };
+    const l = Object.entries(o).filter((x) => x[1]).map(([a, b]) => `${a}=${b}`).join('&'); return `https://www.ancestry.com/search/${l && `?${l}`}`; } },
+  findagrave: { name: 'Find a Grave', regions: ['us', 'uk'], full: named, cost: 'free', url: (q) => { const d = ['death', 'grave'].includes(q.record) ? mid(q) : ''; return link('https://www.findagrave.com/memorial/search', { firstname: ascii(q.given), lastname: ascii(q.surname), birthyear: q.born, birthyearfilter: q.born ? '3' : '', deathyear: d, deathyearfilter: d ? String(reach(q, [3, 10])) : '' }); } },
   ellis: { name: 'Ellis Island passenger search', regions: ['us'], cost: 'free account', url: () => 'https://heritage.statueofliberty.org/passenger' },
-  freebmd: { name: 'FreeBMD', regions: ['uk'], cost: 'free', url: () => 'https://www.freebmd.org.uk/' },
+  freebmd: { name: 'FreeBMD', regions: ['uk'], full: (q) => !!q.surname && !!BMD[q.record], cost: 'free', url: (q) => (BMD[q.record] && q.surname ? link('https://www.freebmd.org.uk/cgi/search.pl', { type: BMD[q.record], surname: ascii(q.surname), given: ascii(q.given), s_surname: q.record === 'marriage' ? ascii(split(q.spouse)[1]) : '', start: q.from, end: q.to }) : 'https://www.freebmd.org.uk/') },
   freecen: { name: 'FreeCEN', regions: ['uk'], cost: 'free', url: () => 'https://www.freecen.org.uk/' },
   freereg: { name: 'FreeREG', regions: ['uk'], cost: 'free', url: () => 'https://www.freereg.org.uk/' },
-  gro: { name: 'General Register Office index', regions: ['uk'], cost: 'free account', url: () => 'https://www.gro.gov.uk/gro/content/certificates/' },
-  findmypast: { name: 'Findmypast', regions: ['uk'], cost: 'paid', url: () => 'https://www.findmypast.co.uk/search' },
-  scotlandspeople: { name: 'ScotlandsPeople', regions: ['uk'], cost: 'free search, paid images', url: () => 'https://www.scotlandspeople.gov.uk/' },
-  'tna-discovery': { name: 'The National Archives (UK)', regions: ['uk'], full: true, cost: 'free', url: (q) => link('https://discovery.nationalarchives.gov.uk/results/r', { _q: [q.given, q.surname].filter(Boolean).join(' ') }) },
-  geneteka: { name: 'Geneteka', regions: ['poland', 'galicia'], full: true, cost: 'free', url: (q) => { const w = genetekaRegion(q.region || q.place), b = { birth: 'B', marriage: 'S', death: 'D' }[q.event] || 'B'; return w ? link('https://geneteka.genealodzy.pl/index.php', { op: 'gt', lang: 'eng', bdm: b, w, rid: b, search_lastname: q.surname, search_name: q.given, search_lastname2: q.spouse, from_date: q.from, to_date: q.to }) : 'https://geneteka.genealodzy.pl/index.php?op=se&lang=eng'; } },
+  gro: { name: 'General Register Office index', regions: ['uk'], full: (q) => !!q.surname && ['birth', 'death'].includes(q.record), cost: 'free account', url: (q) => (q.surname && ['birth', 'death'].includes(q.record) ? link('https://www.gro.gov.uk/gro/content/certificates/indexes_search.asp', { index: q.record === 'birth' ? 'EW_Birth' : 'EW_Death', Year: mid(q), Range: mid(q) ? String(reach(q, [1, 2])) : '', Surname: ascii(q.surname), Forename1: ascii(q.given).split(' ')[0], MothersSurname: q.record === 'birth' ? ascii(split(q.mother)[1]) : '', Gender: sex(q, 'M', 'F') }) : 'https://www.gro.gov.uk/gro/content/certificates/') },
+  findmypast: { name: 'Findmypast', regions: ['uk'], full: named, cost: 'paid', url: (q) => { if (!named(q)) return 'https://www.findmypast.co.uk/search'; const y = mid(q), r = String(reach(q, [0, 1, 2, 5, 10, 20, 40])), born = q.record === 'birth' ? y : q.born; return link('https://www.findmypast.co.uk/search/results', { firstname: ascii(q.given), firstname_variants: q.given && 'true', lastname: ascii(q.surname), lastname_variants: q.surname && 'true', yearofbirth: born, yearofbirth_offset: born ? (q.record === 'birth' ? r : '2') : '', ...(y && q.record === 'death' ? { yearofdeath: y, yearofdeath_offset: r } : y && q.record !== 'birth' ? { eventyear: y, eventyear_offset: r } : {}), keywordsplace: ascii(q.place).replace(/,\s*United Kingdom$/i, ''), keywordsplace_proximity: q.place && '5' }); } },
+  scotlandspeople: { name: 'ScotlandsPeople', regions: ['uk'], full: (q) => !!q.surname && !!(BMD[q.record] || q.record === 'census'), cost: 'free search, paid images', url: (q) => {
+    if (!q.surname || !(BMD[q.record] || q.record === 'census')) return 'https://www.scotlandspeople.gov.uk/';
+    const who = { surname: ascii(q.surname), surname_so: 'exact', forename: ascii(q.given), forename_so: 'starts', sex: sex(q, 'M', 'F') }, years = { from_year: q.from, to_year: q.to }, r = q.record, base = 'https://www.scotlandspeople.gov.uk/record-results?search_type=people';
+    if (r === 'census') return link(base, { dl_cat: 'census', record_type: 'census', ...who });
+    if (q.to && q.to < 1855) return link(base, { event: { birth: '(B OR C OR S)', marriage: 'M', death: 'D' }[r], 'record_type[0]': `opr_${r}s`, church_type: 'Old Parish Registers', dl_cat: 'church', dl_rec: { birth: 'church-births-baptisms', marriage: 'church-banns-marriages', death: 'church-deaths-burials' }[r], ...who, ...years }); // civil records start in 1855
+    return link(base, { dl_cat: 'statutory', dl_rec: `statutory-${r}s`, record_type: `stat_${r}s`, ...who, ...years }); } },
+  'tna-discovery': { name: 'The National Archives (UK)', regions: ['uk'], full: named, cost: 'free', url: (q) => link('https://discovery.nationalarchives.gov.uk/results/r', { _q: [q.given, q.surname].filter(Boolean).join(' ') }) },
+  geneteka: { name: 'Geneteka', regions: ['poland', 'galicia'], full: (q) => named(q) && !!genetekaRegion(q.region || q.place), cost: 'free', url: (q) => { const w = genetekaRegion(q.region || q.place), b = { birth: 'B', marriage: 'S', death: 'D' }[q.record] || 'B'; return w ? link('https://geneteka.genealodzy.pl/index.php', { op: 'gt', lang: 'eng', bdm: b, w, rid: b, search_lastname: q.surname, search_name: q.given, search_lastname2: b === 'S' ? split(q.spouse)[1] : '', from_date: q.from, to_date: q.to }) : 'https://geneteka.genealodzy.pl/index.php?op=se&lang=eng'; } },
   szukaj: { name: 'Szukaj w Archiwach', regions: ['poland', 'galicia', 'jewish'], cost: 'free', url: () => 'https://www.szukajwarchiwach.gov.pl/en/wyszukiwarka' },
   poznan: { name: 'Poznań Project', regions: ['poland'], cost: 'free', url: () => 'https://poznan-project.psnc.pl/' },
   gesher: { name: 'Gesher Galicia', regions: ['galicia', 'jewish'], cost: 'free search', url: () => 'https://search.geshergalicia.org/' },
   jewishgen: { name: 'JewishGen', regions: ['jewish', 'galicia', 'russia'], cost: 'free account', url: () => 'https://www.jewishgen.org/databases/all/' },
   jri: { name: 'JRI-Poland', regions: ['jewish', 'poland', 'galicia'], cost: 'free', url: () => 'https://www.jri-poland.org/' },
-  yadvashem: { name: 'Yad Vashem names database', regions: ['jewish'], cost: 'free', url: () => 'https://collections.yadvashem.org/en/names' },
-  arolsen: { name: 'Arolsen Archives', regions: ['jewish', 'poland'], cost: 'free', url: () => 'https://collections.arolsen-archives.org/en/search' },
+  yadvashem: { name: 'Yad Vashem names database', regions: ['jewish'], full: named, cost: 'free', url: (q) => (named(q) ? link('https://collections.yadvashem.org/en/names/search-results', { s_last_name_search_en: ascii(q.surname), t_last_name_search_en: q.surname && 'yvSynonym', s_first_name_search_en: ascii(q.given), t_first_name_search_en: q.given && 'yvSynonym', s_year_birth_search: q.born, t_year_birth_search: q.born && 'rangeFive' }) : 'https://collections.yadvashem.org/en/names') },
+  arolsen: { name: 'Arolsen Archives', regions: ['jewish', 'poland'], full: named, cost: 'free', url: (q) => link('https://collections.arolsen-archives.org/en/search', { s: [q.surname, q.given, q.born].filter(Boolean).map(ascii).join(' ') }) },
   yandex: { name: 'Yandex archive search', regions: ['russia', 'jewish'], cost: 'free', url: () => 'https://yandex.ru/archive/' },
-  pamyat: { name: 'Pamyat Naroda', regions: ['russia'], cost: 'free', url: () => 'https://pamyat-naroda.ru/' },
+  pamyat: { name: 'Pamyat Naroda', regions: ['russia'], full: (q) => cyrillic(q.surname), cost: 'free', url: (q) => (cyrillic(q.surname) ? link('https://pamyat-naroda.ru/heroes/', { last_name: q.surname, first_name: cyrillic(q.given) ? q.given : '', date_birth: q.born }) : 'https://pamyat-naroda.ru/') }, // it only understands Russian letters
 };
 const WHAT = { birth: 'Birth or baptism', marriage: 'Marriage', death: 'Death or burial', census: 'Census page', ship: 'Ship arrival', military: 'Military record', naturalization: 'Naturalization', grave: 'Gravestone', holocaust: 'Holocaust record', newspaper: 'Newspaper notice' };
-// One record the family can fetch, with one or more sites to try.
+const KEYS = ['surname', 'given', 'place', 'region', 'from', 'to', 'born', 'spouse', 'father', 'mother', 'sex', 'record'];
+// A "-" leaves a filter out on purpose, even when the tree knows the answer.
+export const cleanSearch = (q) => { const o = {}; for (const k of KEYS) { const v = String(q?.[k] ?? '').trim().slice(0, 160); if (!v || v === 'true') continue; if (v !== '-' && ['from', 'to', 'born'].includes(k)) { const y = /(?<!\d)(1\d{3}|20\d\d)(?!\d)/.exec(v); if (y) o[k] = y[1]; } else o[k] = v; } return o; };
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// A link to a site's front door can be filled in. A link to one exact page is left alone.
+export function siteKey(url) {
+  let u; try { u = new URL(url); } catch { return null; }
+  if (u.search) return null; const path = u.pathname.replace(/\/$/, '');
+  return Object.keys(SITES).find((k) => { const home = SITES[k].url({}); return hostOf(home) === hostOf(url) && (/^(\/[a-z]{2})?(\/search)?$/.test(path) || new URL(home).pathname.replace(/\/$/, '') === path); }) || null;
+}
+export function fillIn(key, q) { const s = SITES[key], ready = typeof s.full === 'function' ? s.full(q) : !!s.full, url = s.url(q); return { key, site: s.name, url, cost: s.cost, ready, rules: whoMay(url).terms || '' }; }
+
+export const titleFor = (record, who) => `${WHAT[record] || 'Record'}${who ? ` of ${who}` : ''}`;
+
+// One record the family can fetch, with one or more sites to try. The tree fills in the links.
 export function need(keys, q) {
-  const list = String(keys).split(',').map((k) => k.trim()).filter(Boolean), who = [q.given, q.surname].filter(Boolean).join(' ');
-  for (const k of list) if (!SITES[k]) throw new Error(`Unknown site "${k}". Try: ${Object.keys(SITES).join(', ')}`);
-  const event = ['birth', 'marriage', 'death'].includes(q.record) ? q.record : q.event, rule = (u) => whoMay(u);
-  return { op: 'task', kind: 'record', record: q.record || event || '', title: q.title || `${WHAT[q.record || event] || 'Record'}${who ? ` of ${who}` : ''}`, why: q.why || '', look: q.look || '', person: q.person, fields: basics(q),
-    places: list.map((k) => { const s = SITES[k], url = s.url({ ...q, event }); return { site: s.name, url, cost: s.cost, ready: !!s.full, rules: rule(url).terms || '' }; }) };
+  const list = String(keys).split(',').map((k) => k.trim()).filter(Boolean), who = [q.given, q.surname].filter((x) => x && x !== '-').join(' ');
+  for (const k of list) if (!Object.hasOwn(SITES, k)) throw new Error(`Unknown site "${k}". Try: ${Object.keys(SITES).join(', ')}`);
+  const record = q.record || q.event || '';
+  return { op: 'task', kind: 'record', record, title: q.title || (who || !q.person ? titleFor(record, who) : ''), why: q.why || '', look: q.look || '', person: q.person, search: cleanSearch({ ...q, record }), places: list.map((key) => ({ key })) };
 }
 // The records that would move the tree on most, nearest generation first.
 export function gaps(tree, limit = 12) {

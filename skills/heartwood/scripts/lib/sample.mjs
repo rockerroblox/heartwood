@@ -1,5 +1,5 @@
 // An invented family, so people can look around before they add their own. Nobody here is real.
-import { empty } from './tree.mjs';
+import { empty, fillLinks } from './tree.mjs';
 const P = { manchester: ['Manchester, England', 53.48, -2.24, 'England'], oldham: ['Oldham, England', 53.54, -2.12, 'England'], halifax: ['Halifax, England', 53.72, -1.86, 'England'], whitby: ['Whitby, England', 54.49, -0.61, 'England'], krakow: ['Kraków, Galicia', 50.06, 19.94, 'Galicia'], tarnow: ['Tarnów, Galicia', 50.01, 20.99, 'Galicia'], lublin: ['Lublin, Poland', 51.25, 22.57, 'Poland'], kielce: ['Kielce, Poland', 50.87, 20.63, 'Poland'], newyork: ['New York, USA', 40.71, -73.99, 'United States'], brody: ['Brody, Galicia', 50.08, 25.15, 'Galicia'], lwow: ['Lwów, Galicia', 49.84, 24.03, 'Galicia'], odessa: ['Odessa, Russian Empire', 46.48, 30.72, 'Russian Empire'], petersburg: ['St Petersburg, Russian Empire', 59.94, 30.31, 'Russian Empire'], tver: ['Tver, Russian Empire', 56.86, 35.9, 'Russian Empire'], kazan: ['Kazan, Russian Empire', 55.79, 49.11, 'Russian Empire'], boston: ['Boston, USA', 42.36, -71.06, 'United States'], cork: ['Cork, Ireland', 51.9, -8.47, 'Ireland'], vilna: ['Vilna, Russian Empire', 54.69, 25.28, 'Russian Empire'] };
 const ev = (date, p) => { const [place, lat, lng, region] = P[p] || []; return { date: String(date), ...(place ? { place, lat, lng, region } : {}) }; };
 // path: f father, m mother. "fm" is the father's mother.
@@ -98,5 +98,5 @@ export function sampleTree() {
   const sketch = (id, role, note, clue, x = {}) => { t.people[id] = { id, role, note, clue, certainty: 'told', spouses: [], sources: [], father: null, mother: null, by: 'user', ...x }; };
   sketch('canada', 'Halina’s sister who went to Canada', 'A baker, maybe called Rose.', 'A Róża Wrona, 24, sailed from Gdynia to Halifax in 1930. Her town matches. Her age is two years out.', { seeking: true });
   sketch('pmmmm', 'Nora’s mother', 'She sang in church.', 'Nora’s baptism should name her. Your agent is working out which Boston parish.', { sex: 'female', seeking: true }); t.people.pmmm.mother = 'pmmmm';
-  return t;
+  return fillLinks(t);
 }

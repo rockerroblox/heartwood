@@ -70,8 +70,9 @@ HW need gesher,jri --record marriage --surname Roth --given Chaja --place Brody 
 1. Within your first few minutes, run `gaps` and put three to five records on the checklist. Each item is **one record**, not one website. Give two sites if either could hold it.
 2. `--record` is birth, marriage, death, census, ship, military, naturalization, grave, holocaust or newspaper. `--why` is one short sentence. `--look` says how to spot the right entry.
 3. Do your homework with Context.dev first, so the spelling, place and years are right. The family's time is worth more than yours.
-4. For papers at home, push a `task` with `"kind": "record"`, a title and a `why`, and no places. For a memory, use `"kind": "relative"` and one `question`.
-5. Keep at most eight open. Never ask twice for the same record. The best one pops up in the corner with its links, so \`why\` must make sense on its own.
+4. **The links open with the search filled in.** Always give `--person`: Heartwood then adds their birth year, sex, parents and spouse from the tree, and keeps the links current as you learn more. Give `--from` and `--to` for the years of the record. Add or overrule with `--born 1873 --spouse "Abraham Halpern" --father "Jan Roth" --mother "Ester Blum" --sex female`. If a filter might hide the right entry, such as a doubtful first name, leave it out with `--given -`. Geneteka also needs a province, such as `--region małopolskie`. Some sites only have a form. `HW sites` says which, so add one that fills itself in when you can.
+5. For papers at home, push a `task` with `"kind": "record"`, a title and a `why`, and no places. For a memory, use `"kind": "relative"` and one `question`.
+6. Keep at most eight open. Never ask twice for the same record. The best one pops up in the corner with its links, so \`why\` must make sense on its own.
 
 When a file arrives, `next` gives you its path, and the checklist item in `need`. Read it straight away, then **close the item in the same push as the find**:
 
