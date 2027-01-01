@@ -5,7 +5,7 @@ const NOW = () => new Date().toISOString();
 
 export const empty = (name = 'My family') => ({
   version: 1, name, root: null, sample: false, rev: 0,
-  people: {}, stories: {}, famous: {}, sources: {}, tasks: {}, places: {}, plan: [], activity: [], regions: [],
+  people: {}, stories: {}, famous: {}, sources: {}, tasks: {}, places: {}, plan: [], web: [], activity: [], regions: [],
   agent: { state: 'waiting', text: '', seen: null },
 });
 
@@ -193,14 +193,20 @@ export function apply(tree, ops, who = 'agent') {
         const old = op.id && Object.hasOwn(t.tasks, op.id) ? t.tasks[op.id] : null;
         const id = old ? op.id : newId(t.tasks, op.id || op.title);
         const k = { ...(old || { id, by: who, added: NOW(), state: 'open', files: [] }) };
-        for (const f of ['title', 'why', 'site', 'kind', 'question', 'person', 'look', 'answer']) if (f in op) k[f] = text(op[f], f === 'answer' ? 20000 : 600);
+        for (const f of ['title', 'why', 'site', 'kind', 'question', 'person', 'look', 'answer', 'record', 'result', 'problem']) if (f in op) k[f] = text(op[f], f === 'answer' ? 20000 : 600);
         if ('url' in op) k.url = safeUrl(op.url);
+        if (k.person) need('people', k.person, 'person');
+        if (op.found) k.found = sources(op.found);
+        if (op.places) k.places = op.places.slice(0, 6).map((p) => ({ site: text(p.site, 80), url: safeUrl(p.url), cost: text(p.cost, 60) || '', ready: !!p.ready, rules: p.rules ? safeUrl(p.rules) : '' })).filter((p) => p.url);
         if (op.fields) k.fields = op.fields.slice(0, 12).map(([a, b]) => [text(a, 60), text(b, 160)]);
-        if (op.state) { if (!['open', 'sent', 'done', 'skipped'].includes(op.state)) throw new Error('A task is open, sent, done or skipped'); k.state = op.state; }
+        if (op.state) { if (!['open', 'sent', 'reading', 'again', 'done', 'skipped'].includes(op.state)) throw new Error('A task is open, sent, reading, again, done or skipped'); if (op.state === 'again' && !(op.problem || k.problem)) throw new Error('Say what was wrong in "problem", so the family can fix it'); k.state = op.state; if (op.state === 'sent') k.problem = ''; }
         if (op.file && who === 'user') k.files = [...k.files, text(op.file, 200)];
         if (!k.title) throw new Error('A task needs a title');
         t.tasks[id] = k; out.push(id); break;
       }
+      case 'web': // what Context.dev searched or read, so the family can watch
+        (t.web ||= []).unshift({ at: NOW(), kind: op.kind === 'search' ? 'search' : 'read', text: text(op.text, 200), url: op.url ? safeUrl(op.url) : '' }); t.web.length = Math.min(t.web.length, 150); t.webCount = (t.webCount || 0) + 1; break;
+      case 'unfile': { const k = need('tasks', op.id, 'task'); k.files = k.files.filter((f) => f !== op.file); if (!k.files.length && k.state === 'sent') k.state = 'open'; break; }
       case 'say': t.agent = { ...t.agent, state: op.state || 'working', text: text(op.text, 200) }; if (op.log !== false && op.text) say('say', op.text); break;
       default: throw new Error(`Unknown op "${op.op}"`);
     }
@@ -225,6 +231,6 @@ export function withoutLiving(tree) {
   // A family's own photos can show living people. Only published pictures go along.
   for (const x of Object.values(t.stories)) x.images = (x.images || []).filter((i) => i.source);
   for (const x of Object.values(t.places || {})) if (!x.photo?.source) delete x.photo;
-  Object.assign(t, { tasks: {}, plan: [], activity: [], agent: { state: 'off', text: '' } });
+  Object.assign(t, { tasks: {}, web: [], webCount: 0, plan: [], activity: [], agent: { state: 'off', text: '' } });
   return t;
 }

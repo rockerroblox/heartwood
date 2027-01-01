@@ -17,14 +17,26 @@ export function whoMay(url) {
   return best || { who: 'unknown', name: host, why: 'Nobody has checked this site yet.' };
 }
 
-// The rules in robots.txt that hold for every robot.
-export function robotsAllow(txt, path) {
+// Open by API only, or with a permit. A page reader must stay out.
+const KEYED = ['loc.gov', 'catalog.archives.gov', 'api.dp.la', 'api.govinfo.gov', 'api.repo.nypl.org', 'api.europeana.eu'];
+export function mayRead(url) {
+  const w = whoMay(url); let host = ''; try { host = new URL(url).hostname.toLowerCase(); } catch {}
+  if (KEYED.includes(host.replace(/^www\./, ''))) return { ...w, ok: false, why: 'It needs its own key or permit, so a page reader may not open it.' };
+  return { ...w, ok: w.who === 'program' || w.who === 'unknown' };
+}
+// Agents that act for a person count too: a site that turns them away has said no.
+export const AGENTS = ['*', 'contextdevbot', 'claude-user', 'chatgpt-user'];
+export const robotsSay = (txt, path) => AGENTS.every((a) => robotsAllow(txt, path, a));
+export const crawlDelay = (txt) => { let on = false, last = '', d = 0; for (const l of txt.split(/\r?\n/)) { const m = /^\s*([\w-]+)\s*:\s*([^#]*)/.exec(l); if (!m) continue; const k = m[1].toLowerCase(), v = m[2].trim(); if (k === 'user-agent') { on = (last === k && on) || v === '*'; } else if (k === 'crawl-delay' && on) d = Number(v) || 0; last = k; } return d; };
+
+// The rules in robots.txt for one robot.
+export function robotsAllow(txt, path, agent = '*') {
   let on = false, grouping = false, best = { len: -1, ok: true };
   for (const raw of txt.split(/\r?\n/)) {
     const m = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]*)/i.exec(raw);
     if (!m) continue;
     const key = m[1].toLowerCase(), v = m[2].trim();
-    if (key === 'user-agent') { on = grouping ? on || v === '*' : v === '*'; grouping = true; continue; }
+    if (key === 'user-agent') { const me = v.toLowerCase() === agent; on = grouping ? on || me : me; grouping = true; continue; }
     grouping = false;
     if (!on || !v) continue;
     const re = new RegExp('^' + v.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\$(?!$)/g, '\\$'));
@@ -63,7 +75,26 @@ export const SITES = {
   yandex: { name: 'Yandex archive search', regions: ['russia', 'jewish'], cost: 'free', url: () => 'https://yandex.ru/archive/' },
   pamyat: { name: 'Pamyat Naroda', regions: ['russia'], cost: 'free', url: () => 'https://pamyat-naroda.ru/' },
 };
-export function ask(key, q) {
-  const s = SITES[key]; if (!s) throw new Error(`Unknown site "${key}". Try: ${Object.keys(SITES).join(', ')}`);
-  return { op: 'task', kind: 'search', site: s.name, url: s.url(q), fields: basics(q), title: `Search ${s.name} for ${[q.given, q.surname].filter(Boolean).join(' ') || q.place || 'this family'}`, why: q.why || '', look: q.look || '', person: q.person };
+const WHAT = { birth: 'Birth or baptism', marriage: 'Marriage', death: 'Death or burial', census: 'Census page', ship: 'Ship arrival', military: 'Military record', naturalization: 'Naturalization', grave: 'Gravestone', holocaust: 'Holocaust record', newspaper: 'Newspaper notice' };
+// One record the family can fetch, with one or more sites to try.
+export function need(keys, q) {
+  const list = String(keys).split(',').map((k) => k.trim()).filter(Boolean), who = [q.given, q.surname].filter(Boolean).join(' ');
+  for (const k of list) if (!SITES[k]) throw new Error(`Unknown site "${k}". Try: ${Object.keys(SITES).join(', ')}`);
+  const event = ['birth', 'marriage', 'death'].includes(q.record) ? q.record : q.event, rule = (u) => whoMay(u);
+  return { op: 'task', kind: 'record', record: q.record || event || '', title: q.title || `${WHAT[q.record || event] || 'Record'}${who ? ` of ${who}` : ''}`, why: q.why || '', look: q.look || '', person: q.person, fields: basics(q),
+    places: list.map((k) => { const s = SITES[k], url = s.url({ ...q, event }); return { site: s.name, url, cost: s.cost, ready: !!s.full, rules: rule(url).terms || '' }; }) };
+}
+// The records that would move the tree on most, nearest generation first.
+export function gaps(tree, limit = 12) {
+  const out = [], seen = new Set(), todo = [[tree.root, 0]];
+  while (todo.length) {
+    const [id, g] = todo.shift(), p = tree.people[id]; if (!p || seen.has(id)) continue; seen.add(id);
+    if (g > 0) { const has = (w) => Object.values(tree.sources).some((s) => s.people?.includes(id) && new RegExp(w, 'i').test(s.title)), living = tree.livingIds?.includes(id);
+      const missing = [!p.father && 'father', !p.mother && 'mother'].filter(Boolean);
+      if (living) { if (missing.length) out.push({ person: id, generation: g, record: 'home', why: `May be living. Ask the family for the certificate that names the ${missing.join(' and ')}` }); }
+      else if (missing.length) out.push({ person: id, generation: g, record: has('marriage|wedding') ? 'birth' : 'marriage', why: `Should name the ${missing.join(' and ')}` });
+      else if (!p.sources?.length && p.certainty !== 'proven') out.push({ person: id, generation: g, record: 'birth', why: 'Nothing proves this person yet' }); }
+    todo.push([p.father, g + 1], [p.mother, g + 1]);
+  }
+  return out.slice(0, limit);
 }

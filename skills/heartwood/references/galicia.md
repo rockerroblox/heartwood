@@ -17,5 +17,5 @@ An Austrian crown land from 1772 to 1918. The west is now in Poland (Kraków, Ta
 - "Austria" on a US ship list or census often means Galicia.
 - Books of the last 100 years (births) or 80 years (marriages, deaths) can still sit in a registry office in Poland.
 
-**You can read:** AGAD (`agad.gov.pl`, slowly, a few pages at a time), searcharchives.net.ua for Ukrainian finding aids, Wikimedia Commons scans, kehilalinks pages that `who` allows.
-**Use `ask`:** gesher, jewishgen, jri, geneteka (Podkarpackie, Małopolskie or Ukraina), szukaj, familysearch.
+**Context.dev can read:** AGAD (`agad.gov.pl`, slowly, a few pages at a time), searcharchives.net.ua for Ukrainian finding aids, Wikimedia Commons scans, kehilalinks pages that `who` allows.
+**Put on the checklist with `need`:** gesher, jewishgen, jri, geneteka (Podkarpackie, Małopolskie or Ukraina), szukaj, familysearch.

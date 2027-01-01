@@ -86,9 +86,16 @@ export function sampleTree() {
     { id: 'b', title: 'Find who Chaja Roth’s parents were', why: 'The Halpern line stops here', state: 'doing', region: 'jewish' },
     { id: 'c', title: 'Find Michael Dunne’s arrival from Cork', why: 'It may name his home parish', state: 'next', region: 'us' },
     { id: 'd', title: 'Check the two Maciej Wronas', why: 'Two men of that name lived in the same parish', state: 'next', region: 'galicia' }];
-  const q = { surname: 'Roth', given: 'Chaja' };
-  t.tasks = {
-    gesher: { id: 'gesher', kind: 'search', title: 'Search Gesher Galicia for Chaja Roth', why: 'Her marriage should name her parents.', look: 'A marriage in Brody between 1890 and 1900 with Abraham Halpern.', site: 'Gesher Galicia', url: 'https://search.geshergalicia.org/', fields: [['Surname', q.surname], ['First name', q.given], ['Place', 'Brody'], ['Years', '1890 to 1900']], state: 'open', files: [], person: 'pmffm' },
-    ask: { id: 'ask', kind: 'relative', title: 'Ask someone on the Boston side', why: 'The violin story has no record behind it.', question: 'Do you remember Vera talking about her father’s violin? Did anyone keep a photo of him playing?', state: 'open', files: [], person: 'pmmf' } };
+  const go = (site, url, cost = 'free', ready = false) => ({ site, url, cost, ready, rules: '' });
+  const want = (id, x) => { t.tasks[id] = { id, kind: 'record', state: 'open', files: [], by: 'agent', ...x }; };
+  t.tasks = {};
+  want('roth', { title: 'Marriage of Chaja Roth', record: 'marriage', person: 'pmffm', why: 'It should name her parents', look: 'A marriage in Brody with Abraham Halpern. Look for the column with the parents of the bride.', places: [go('Gesher Galicia', 'https://search.geshergalicia.org/'), go('JewishGen', 'https://www.jewishgen.org/databases/all/', 'free account')], fields: [['Surname', 'Roth'], ['First name', 'Chaja'], ['Place', 'Brody'], ['Years', '1890 to 1900']] });
+  want('dunne', { title: 'Ship arrival of Michael Dunne', record: 'ship', person: 'pmmmf', why: 'It may name his home parish in Cork', look: 'A man of about 20, arriving in Boston from Queenstown.', places: [go('FamilySearch', 'https://www.familysearch.org/en/search/', 'free account'), go('Ancestry', 'https://www.ancestry.com/search/', 'paid')], fields: [['Surname', 'Dunne'], ['First name', 'Michael'], ['Years', '1888 to 1896']] });
+  want('violin', { kind: 'relative', title: 'A question for the Boston side', person: 'pmmf', why: 'The violin story has no record behind it', question: 'Do you remember Vera talking about her father’s violin? Did anyone keep a photo of him playing?' });
+  want('storr', { title: 'Baptism of Thomas Storr', record: 'birth', person: 'pffmmff', state: 'reading', why: '' });
+  want('wrona', { title: 'Baptism of Stanisław Wrona', record: 'birth', person: 'pfmf', state: 'done', result: 'Names both parents, and the house number', found: ['wrona-baptism'] });
+  want('ashworth', { title: 'Census page for the Ashworths', record: 'census', person: 'pfff', state: 'done', result: 'Puts Arthur in Oldham in 1911', found: ['ashworth-census'] });
+  const time = (n) => new Date(Date.now() - n * 6e4).toISOString();
+  t.web = [['read', 'en.wikipedia.org', 'https://en.wikipedia.org/wiki/Brody', 3], ['search', 'Brody Jewish marriages 1890s', '', 4], ['read', 'agad.gov.pl', 'https://agad.gov.pl/', 11], ['search', 'Storr whaler Whitby', '', 19], ['read', 'thegazette.co.uk', 'https://www.thegazette.co.uk/', 26]].map(([kind, text, url, n]) => ({ kind, text, url, at: time(n) })); t.webCount = 42;
   return t;
 }

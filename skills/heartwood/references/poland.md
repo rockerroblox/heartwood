@@ -13,7 +13,7 @@ Find the **parish** and the **power that ruled it** first. That decides the lang
 - In Russian-era books dates come in pairs, Julian first. Use the later one for the modern calendar.
 - Marriage records usually name both sets of parents and the birthplace. The file of papers for a marriage (alegata) can hold copies of baptisms.
 - Many villages share a name. Settle the county before you search.
-- An index row is a pointer. Ask the user to open the scan it links to.
+- An index row is a pointer. Put the scan it links to on the checklist.
 
-**You can read:** Wikimedia Commons, local history pages, and parish pages that `who` allows.
-**Use `ask`:** geneteka (put the modern region in `--region`, such as Małopolskie), szukaj, poznan, jri, familysearch. Geneteka gives programs false rows, so never trust a copy you fetched yourself.
+**Context.dev can read:** Wikimedia Commons, local history pages, and parish pages that `who` allows.
+**Put on the checklist with `need`:** geneteka (put the modern region in `--region`, such as Małopolskie), szukaj, poznan, jri, familysearch. Geneteka gives programs false rows, so never trust a copy you fetched yourself.

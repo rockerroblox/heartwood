@@ -18,5 +18,5 @@ Find the **province (guberniya), district (uyezd) and village** before 1917. Rec
 - Some Russian state sites do not open from abroad. Write that down as "could not reach", never as "not found".
 - Archives in parts of Ukraine are damaged, moved or under occupation. Check what survives before you write to one.
 
-**You can read:** searcharchives.net.ua, genealogia.com.ua (which books survive for a place) if `who` allows, Wikimedia Commons, which holds many scanned Ukrainian registers.
-**Use `ask`:** yandex (reads handwriting; always check its reading on the scan), pamyat, jewishgen, familysearch.
+**Context.dev can read:** searcharchives.net.ua, genealogia.com.ua (which books survive for a place) if `who` allows, Wikimedia Commons, which holds many scanned Ukrainian registers.
+**Put on the checklist with `need`:** yandex (reads handwriting; always check its reading on the scan), pamyat, jewishgen, familysearch.

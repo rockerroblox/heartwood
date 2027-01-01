@@ -18,7 +18,7 @@
 | `famous` | `photo`, `name`, `known`, `years`, `relation`, `sources`, `path`: a list from the root to them, each `{"id" or "name", "certainty", "sources", "note"}`. Put "Shared ancestor" in the note of that person |
 | `plan` | `steps`: the whole list, each `{"id", "title", "why", "state", "result", "region"}`. States: done, doing, next, skipped |
 | `step` | `id`, `state`, `result` |
-| `task` | `title`, `why`, `look`, `url`, `site`, `fields` as `[["Surname", "Roth"]]`. For a relative: `"kind": "relative"` and `question`. To close one: `id` and `"state": "done"` |
+| `task` | A checklist item. `title`, `why`, `look`, `person`, `kind` (record or relative), `question`, `places` as `[{"site", "url", "cost"}]`, `fields` as `[["Surname", "Roth"]]`. `HW need` fills these in for you. To close one: `id`, `state` (done, or again with `problem`), `result`, `found` (ids of sources) |
 | `say` | `text` |
 | `remove` | `kind` (people, stories, famous, sources), `id`. Only your own finds that the family has not kept yet |
 

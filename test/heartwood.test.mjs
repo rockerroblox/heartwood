@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { request } from 'node:http';
 import { apply, empty, isLiving, withoutLiving } from '../skills/heartwood/scripts/lib/tree.mjs';
 import { readGedcom, writeGedcom } from '../skills/heartwood/scripts/lib/gedcom.mjs';
-import { ask, robotsAllow, SITES, whoMay } from '../skills/heartwood/scripts/lib/sites.mjs';
+import { crawlDelay, gaps, mayRead, need, robotsAllow, robotsSay, SITES, whoMay } from '../skills/heartwood/scripts/lib/sites.mjs';
 import { findPhotos, getPhoto } from '../skills/heartwood/scripts/lib/photos.mjs';
 import { sampleTree } from '../skills/heartwood/scripts/lib/sample.mjs';
 import { startServer } from '../skills/heartwood/scripts/server.mjs';
@@ -39,8 +39,22 @@ test('GEDCOM: siblings without named parents stay together', () => { const l = r
 test('the example follows its own rules', () => { const t = sampleTree(); for (const p of Object.values(t.people)) for (const k of ['father', 'mother']) if (p[k]) assert.ok(t.people[p[k]] && +p.birth.date - +t.people[p[k]].birth.date >= 15, `${p.id} ${k}`); for (const f of Object.values(t.famous)) for (const s of f.path) assert.ok(t.people[s.id]); });
 test('sites for people only stay closed', () => { for (const u of ['https://www.familysearch.org/x', 'https://geneteka.genealodzy.pl/', 'https://www.ancestry.co.uk/', 'https://www.freebmd.org.uk/', 'https://search.geshergalicia.org/']) assert.equal(whoMay(u).who, 'person', u); assert.equal(whoMay('https://archive.org/details/x').who, 'program'); assert.equal(whoMay('https://notfamilysearch.org/').who, 'unknown'); });
 test('robots.txt', () => { const r = 'User-agent: bad\nDisallow: /\n\nUser-agent: *\nDisallow: /cgi/\nAllow: /cgi/ok\nDisallow: /*?q='; assert.equal(robotsAllow(r, '/a'), true); assert.equal(robotsAllow(r, '/cgi/x'), false); assert.equal(robotsAllow(r, '/cgi/ok/1'), true); assert.equal(robotsAllow(r, '/s?q=1'), false); assert.equal(robotsAllow('', '/'), true); });
-test('every site builds a safe link', () => { for (const k of Object.keys(SITES)) assert.match(ask(k, { surname: 'Żak & Co', given: 'Jan', place: 'Kraków, Małopolskie', from: '1880', to: '1890', event: 'birth' }).url, /^https:\/\//); assert.match(ask('geneteka', { surname: 'Wrona', place: 'Tarnów, Małopolskie' }).url, /w=06mp/); });
+test('every site builds a safe link', () => { for (const k of Object.keys(SITES)) assert.match(need(k, { surname: 'Żak & Co', given: 'Jan', place: 'Kraków, Małopolskie', from: '1880', to: '1890', record: 'birth' }).places[0].url, /^https:\/\//); assert.match(need('geneteka', { surname: 'Wrona', place: 'Tarnów, Małopolskie' }).places[0].url, /w=06mp/); });
 
+test('only allowed: permits, AI agents named in robots.txt, and slow sites', () => {
+  for (const u of ['https://www.loc.gov/item/1', 'https://catalog.archives.gov/id/1', 'https://www.familysearch.org/', 'not a link']) assert.equal(mayRead(u).ok, false, u);
+  assert.equal(mayRead('https://1950census.archives.gov/').ok, true); assert.equal(mayRead('https://someones-family-blog.example/').ok, true);
+  assert.equal(robotsSay('User-agent: *\nAllow: /\n\nUser-agent: Claude-User\nDisallow: /', '/a'), false); assert.equal(robotsSay('User-agent: *\nDisallow: /cgi/', '/a'), true);
+  assert.equal(crawlDelay('User-agent: x\nCrawl-delay: 9\nUser-agent: *\nCrawl-delay: 120'), 120);
+});
+test('checklist: a record with several sites, a retry with a reason, and a result', () => {
+  let t = grow([need('gesher,jri', { given: 'Chaja', surname: 'Roth', record: 'marriage', person: 'me' })], 'agent', base()); const [k] = Object.values(t.tasks);
+  assert.equal(k.title, 'Marriage of Chaja Roth'); assert.deepEqual(k.places.map((p) => p.site), ['Gesher Galicia', 'JRI-Poland']); assert.throws(() => need('nowhere', {}), /Unknown site/);
+  assert.throws(() => grow({ op: 'task', id: k.id, state: 'again' }, 'agent', t), /what was wrong/); t = grow({ op: 'task', id: k.id, state: 'again', problem: 'The left edge is cut off' }, 'agent', t);
+  t = grow({ op: 'task', id: k.id, state: 'sent', file: 'a.jpg' }, 'user', t); assert.equal(t.tasks[k.id].problem, ''); t = grow({ op: 'unfile', id: k.id, file: 'a.jpg' }, 'user', t); assert.equal(t.tasks[k.id].state, 'open');
+  assert.throws(() => grow({ op: 'task', id: k.id, state: 'done', found: ['nope'] }, 'agent', t), /No record/);
+});
+test('gaps: nearest people first, and a living person is a question for the family', () => { const t = base(); t.livingIds = ['me', 'dad']; const l = gaps(t); assert.equal(l[0].person, 'dad'); assert.equal(l[0].record, 'home'); });
 test('pictures: only real file names, and only published ones are shared', () => {
   assert.throws(() => grow({ op: 'story', title: 'a', text: 'b', images: [{ file: '../../x.png' }] }), /picture needs/);
   assert.throws(() => grow({ op: 'place', place: '__proto__', text: 'x' }), /needs its name/);

@@ -41,21 +41,48 @@ Ops and their fields: [references/ops.md](references/ops.md). Read it before the
 
 ## 3. Finding records
 
+Two ways, and only these two: **Context.dev reads what programs may open. The family fetches the rest.**
+
 Read the guide for the family's region first: [UK](references/uk.md), [US](references/us.md), [Poland](references/poland.md), [Galicia](references/galicia.md), [Jewish](references/jewish.md), [Russia and Ukraine](references/russia.md).
 
+### What you read, with Context.dev
+
 ```bash
-HW search "Storr family Whitby whaler 1850"     # Context.dev web search. Add --site example.org for one site
-HW read https://...                             # one page as text. Add --from 20000 for the next part
-HW who https://...                              # may a program read this site?
-HW sites --region galicia                       # sites that only a person may search
-HW ask gesher --surname Roth --given Chaja --place Brody --from 1890 --to 1900 --event marriage --person <id> --why "..." --look "..."
+HW research "Storr whaler Whitby 1850"    # searches, then reads the best open pages. Start here
+HW search "Storr Whitby" --site example.org
+HW read https://... --from 20000
+HW who https://...                        # may a program open this?
 ```
 
-**Many record sites only let people in.** `ask` puts the search on the user's "Your turn" list, ready to open. They drop in the page or a screenshot, and it reaches you as a `file` event with a path. Read that file, then set the task to `done`.
+- Use it a lot: town histories, local newspapers, cemetery lists, directories, archive guides, old spellings. It also tells you which record to ask for, and where that record is kept.
+- The family sees each search and page live. Use plain search words.
+- It opens a site only if the archive register or the site's own robots.txt allows it, and goes as slowly as the site asks. **When it refuses, stop.** Never try the page with another tool, a browser, a cached copy or the user's signed-in account.
 
-- Never open those sites yourself: not with `read`, another tool, or the user's signed-in browser. If `read` refuses, use `ask`.
-- At most three open tasks at a time. Say exactly what to look for. Keep going on other steps meanwhile.
-- Some questions only a relative can answer. Push a `task` with `"kind": "relative"` and one simple question.
+### What the family fetches: the checklist
+
+```bash
+HW gaps                    # the records that would help most, nearest generation first
+HW sites --region galicia  # the sites for people
+HW need gesher,jri --record marriage --surname Roth --given Chaja --place Brody --from 1890 --to 1900 --person <id> \
+  --why "It should name her parents" --look "A marriage in Brody with Abraham Halpern"
+```
+
+1. Within your first few minutes, run `gaps` and put three to five records on the checklist. Each item is **one record**, not one website. Give two sites if either could hold it.
+2. `--record` is birth, marriage, death, census, ship, military, naturalization, grave, holocaust or newspaper. `--why` is one short sentence. `--look` says how to spot the right entry.
+3. Do your homework with Context.dev first, so the spelling, place and years are right. The family's time is worth more than yours.
+4. For papers at home, push a `task` with `"kind": "record"`, a title and a `why`, and no places. For a memory, use `"kind": "relative"` and one `question`.
+5. Keep at most eight open. Never ask twice for the same record.
+
+When a file arrives, `next` gives you its path, and the checklist item in `need`. Read it straight away, then **close the item in the same push as the find**:
+
+```json
+[{"op": "source", "id": "roth-marriage", "title": "Marriage of Chaja Roth", "file": "<file from the event>", "reference": "...", "original": "...", "people": ["..."]},
+ {"op": "task", "id": "<item>", "state": "done", "result": "Names both her parents", "found": ["roth-marriage"]}]
+```
+
+- Cannot read it, or the wrong page? `{"op": "task", "id": "<item>", "state": "again", "problem": "The left edge is cut off. Can you take it again?"}`. Say exactly what to change.
+- A file with no item came from the pile at home. Work out what it is, and close an item if it fits one.
+- `nothing` means they looked and it is not there. Note which site and years, and try another route.
 
 ### Pictures
 
@@ -100,7 +127,8 @@ Rules that keep a tree true:
 | Message | Do this |
 |---|---|
 | `The creator is not open` | `HW open`. The tree is saved |
-| `is for people only` | `HW ask` |
+| `is for people only`, `did not show its rules`, `asks programs not to read` | `HW need`. Do not try another way in |
+| `asks for 120 seconds between pages` | Work on something else, then come back |
 | `may be living` | Search for an ancestor instead |
 | `too young to be a parent`, `already has a father` | You have the wrong person, or a wrong date. Check before you change anything |
-| `KEYLESS_LIMIT_REACHED` | The free allowance is used up until 00:00 UTC. Offer the free key, and carry on with "Your turn" tasks |
+| `KEYLESS_LIMIT_REACHED` | The free allowance is used up until 00:00 UTC. Offer the free key, and carry on with the checklist |

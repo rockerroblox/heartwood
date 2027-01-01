@@ -14,5 +14,5 @@
 - Follow a family by registration district, not by town. District borders moved.
 - Ireland: most of the 19th-century census was destroyed. Use 1901, 1911, Griffith's Valuation and church registers.
 
-**You can read:** Irish census 1901 and 1911, The Gazette, Internet Archive directories, local history pages.
-**Use `ask`:** familysearch, freebmd, freecen, freereg, gro, findmypast, scotlandspeople, tna-discovery.
+**Context.dev can read:** Irish census 1901 and 1911, The Gazette, Internet Archive directories, local history pages.
+**Put on the checklist with `need`:** familysearch, freebmd, freecen, freereg, gro, findmypast, scotlandspeople, tna-discovery.

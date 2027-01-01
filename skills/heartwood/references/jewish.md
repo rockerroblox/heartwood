@@ -18,5 +18,5 @@ The key is always the **town**, then the surname, then the father's name.
 - Pages of Testimony are memories of a relative. They are strong clues, often with wrong dates.
 - Write about the Holocaust plainly. Give what the record says, and stop there. Tell the user with `say` before a hard find appears in the tree.
 
-**You can read:** Wikipedia, Internet Archive yizkor books, and town pages that `who` allows.
-**Use `ask`:** jewishgen, jri, gesher, yadvashem, arolsen, familysearch, szukaj.
+**Context.dev can read:** Wikipedia, Internet Archive yizkor books, and town pages that `who` allows.
+**Put on the checklist with `need`:** jewishgen, jri, gesher, yadvashem, arolsen, familysearch, szukaj.

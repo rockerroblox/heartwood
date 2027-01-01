@@ -14,5 +14,5 @@
 - Nobody's name was changed at Ellis Island. Clerks worked from lists made in Europe. Look for the old spelling on the ship list and the change later.
 - Black families before 1870: the 1870 census is usually the first with full names. Then use Freedmen's Bureau records, and the papers of the people who enslaved them.
 
-**You can read:** 1950 census site, National Archives guides, Internet Archive, state newspaper sites that allow it. Check with `who`.
-**Use `ask`:** familysearch, familysearch-text (reads handwriting that no index covers), ancestry, findagrave, ellis.
+**Context.dev can read:** 1950 census site, National Archives guides, Internet Archive, state newspaper sites that allow it. Check with `who`.
+**Put on the checklist with `need`:** familysearch, familysearch-text (reads handwriting that no index covers), ancestry, findagrave, ellis.
