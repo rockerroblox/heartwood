@@ -1,0 +1,10 @@
+{
+  "name": "heartwood-skill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drop a skill into your agent and watch your family tree grow.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node skills/heartwood/scripts/heartwood.mjs open", "demo": "node skills/heartwood/scripts/heartwood.mjs open --demo", "test": "node --test" }
+}

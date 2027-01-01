@@ -1,0 +1,4 @@
+interface:
+  display_name: "Heartwood"
+  short_description: "Opens a family tree creator and researches while you watch it grow"
+  default_prompt: "Use $heartwood to open my family tree creator and start researching."
