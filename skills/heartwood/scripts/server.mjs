@@ -18,6 +18,7 @@ export function startServer(dir, { port = 0, sample = false, keyFile = KEY_FILE 
   const file = join(dir, 'tree.json'), box = join(dir, 'outbox.json'), run = join(dir, 'run.json');
   const load = (f, other) => { if (!existsSync(f)) return other; return JSON.parse(readFileSync(f, 'utf8')); };
   let tree = load(file, sample ? sampleTree() : empty()), outbox = load(box, []);
+  if (tree.sample) tree = sampleTree(); // always the newest example
   const token = randomBytes(24).toString('hex');
   const save = (f, v) => { writeFileSync(`${f}.tmp`, JSON.stringify(v, null, 1)); renameSync(`${f}.tmp`, f); };
   const streams = new Set(), waiting = new Set();
@@ -69,6 +70,10 @@ export function startServer(dir, { port = 0, sample = false, keyFile = KEY_FILE 
       }
       if (at === 'POST /api/unhold') { const { id } = await json(req); outbox = outbox.filter((e) => e.sent || e.id !== id); save(box, outbox); tell(); return reply({ ok: true }); }
       if (at === 'POST /api/send') { const any = send(); tell(); return reply({ sent: any }); }
+      if (at === 'POST /api/picture') { // a family photo for a person, a story or a place
+        const raw = decodeURIComponent(req.headers['x-name'] || ''), ext = extname(raw).toLowerCase(); if (!['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) throw new Error('Choose a JPG, PNG or WebP picture');
+        const name = `${Date.now().toString(36)}-photo${ext}`; writeFileSync(join(dir, 'files', name), await body(req, 40e6)); return reply({ file: name });
+      }
       if (at === 'POST /api/upload') {
         const raw = basename(decodeURIComponent(req.headers['x-name'] || 'file').replace(/\\/g, '/')), ext = extname(raw).toLowerCase().replace(/[^.a-z0-9]/g, '');
         const data = await body(req, 40e6);
@@ -90,12 +95,12 @@ export function startServer(dir, { port = 0, sample = false, keyFile = KEY_FILE 
         return reply({ file: name });
       }
       if (req.method === 'GET' && path.startsWith('/api/file/')) {
-        const f = join(dir, 'files', basename(decodeURIComponent(path.slice(10)))), ext = extname(f).toLowerCase();
+        const want = decodeURIComponent(path.slice(10)), f = want.startsWith('sample:') ? join(APP, 'sample', basename(want.slice(7))) : join(dir, 'files', basename(want)), ext = extname(f).toLowerCase();
         if (!existsSync(f)) return reply({ error: 'No such file' }, 404);
         res.writeHead(200, { 'content-type': SHOWN.includes(ext) ? TYPES[ext] : 'application/octet-stream', ...(SHOWN.includes(ext) ? {} : { 'content-disposition': 'attachment' }) }); return res.end(readFileSync(f));
       }
       if (at === 'GET /api/export.ged') return give(writeGedcom(url.searchParams.get('living') === '1' ? tree : withoutLiving(tree)), 'family-tree.ged', 'text/plain');
-      if (at === 'GET /api/share.html') return give(sharePage(withoutLiving(tree)), 'our-family.html', 'text/html');
+      if (at === 'GET /api/share.html') return give(sharePage(withoutLiving(tree), dir), 'our-family.html', 'text/html');
       if (at === 'POST /api/key') { const { key } = await json(req); if (!/^[\w.-]{8,200}$/.test(key || '')) throw new Error('That does not look like a Context.dev key'); mkdirSync(join(keyFile, '..'), { recursive: true }); writeFileSync(keyFile, `CONTEXT_DEV_API_KEY=${key}\n`, { mode: 0o600 }); tell(); return reply({ ok: true }); }
 
       if (at === 'GET /api/agent/next') { // waits until the family sends something
@@ -114,10 +119,12 @@ export function startServer(dir, { port = 0, sample = false, keyFile = KEY_FILE 
 }
 
 // One file with everything inside. Living people are already out of `tree`.
-export function sharePage(tree) {
+export function sharePage(tree, dir) {
+  const images = {}, want = JSON.stringify(tree).matchAll(/"file":"([^"]+)"/g);
+  for (const [, f] of want) { const p = f.startsWith('sample:') ? join(APP, 'sample', basename(f.slice(7))) : join(dir || '', 'files', basename(f)); if (existsSync(p) && TYPES[extname(p).toLowerCase()]?.startsWith('image/')) images[f] = `data:${TYPES[extname(p).toLowerCase()]};base64,${readFileSync(p).toString('base64')}`; }
   const read = (f) => readFileSync(join(APP, f), 'utf8'), b64 = (f) => readFileSync(join(APP, f)).toString('base64');
   const font = read('font.css').replace(/url\((.*?)\)/g, (_, f) => `url(data:font/woff2;base64,${b64(f)})`);
-  const data = JSON.stringify({ tree: { ...tree, held: [], sending: 0, listening: false, livingIds: [], pendingIds: [] }, map: JSON.parse(read('map.json')) }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ tree: { ...tree, held: [], sending: 0, listening: false, livingIds: [], pendingIds: [] }, images, map: JSON.parse(read('map.json')) }).replace(/</g, '\\u003c');
   return read('index.html').replace(/<link rel="stylesheet" href="font.css">/, () => `<style>${font}</style>`).replace(/<link rel="stylesheet" href="app.css">/, () => `<style>${read('app.css')}</style>`)
     .replace(/<script type="module" src="app.js"><\/script>/, () => `<script type="application/json" id="shared">${data}</script><script type="module">${read('app.js').replace(/<\/script/g, '<\\/script')}</script>`);
 }

@@ -7,6 +7,7 @@ import { request } from 'node:http';
 import { apply, empty, isLiving, withoutLiving } from '../skills/heartwood/scripts/lib/tree.mjs';
 import { readGedcom, writeGedcom } from '../skills/heartwood/scripts/lib/gedcom.mjs';
 import { ask, robotsAllow, SITES, whoMay } from '../skills/heartwood/scripts/lib/sites.mjs';
+import { findPhotos, getPhoto } from '../skills/heartwood/scripts/lib/photos.mjs';
 import { sampleTree } from '../skills/heartwood/scripts/lib/sample.mjs';
 import { startServer } from '../skills/heartwood/scripts/server.mjs';
 
@@ -40,6 +41,20 @@ test('sites for people only stay closed', () => { for (const u of ['https://www.
 test('robots.txt', () => { const r = 'User-agent: bad\nDisallow: /\n\nUser-agent: *\nDisallow: /cgi/\nAllow: /cgi/ok\nDisallow: /*?q='; assert.equal(robotsAllow(r, '/a'), true); assert.equal(robotsAllow(r, '/cgi/x'), false); assert.equal(robotsAllow(r, '/cgi/ok/1'), true); assert.equal(robotsAllow(r, '/s?q=1'), false); assert.equal(robotsAllow('', '/'), true); });
 test('every site builds a safe link', () => { for (const k of Object.keys(SITES)) assert.match(ask(k, { surname: 'Żak & Co', given: 'Jan', place: 'Kraków, Małopolskie', from: '1880', to: '1890', event: 'birth' }).url, /^https:\/\//); assert.match(ask('geneteka', { surname: 'Wrona', place: 'Tarnów, Małopolskie' }).url, /w=06mp/); });
 
+test('pictures: only real file names, and only published ones are shared', () => {
+  assert.throws(() => grow({ op: 'story', title: 'a', text: 'b', images: [{ file: '../../x.png' }] }), /picture needs/);
+  assert.throws(() => grow({ op: 'place', place: '__proto__', text: 'x' }), /needs its name/);
+  const t = grow([{ op: 'story', title: 'a', text: 'b', images: [{ file: 'own.jpg' }, { file: 'pub.jpg', credit: 'X', source: 'https://commons.wikimedia.org/x' }] }, { op: 'place', place: 'Brody', photo: { file: 'town.jpg' } }, { op: 'person', id: 'l', given: 'Liv', photo: 'face.jpg' }]);
+  const out = JSON.stringify(withoutLiving(t));
+  assert.match(out, /pub\.jpg/); assert.doesNotMatch(out, /own\.jpg|town\.jpg|face\.jpg/);
+});
+test('photo search: busy is never read as nothing found, and only free pictures count', async () => {
+  const page = (title, lic) => ({ index: 1, title: `File:${title}.jpg`, imageinfo: [{ width: 900, height: 600, mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/a.jpg', descriptionurl: 'https://commons.wikimedia.org/a', extmetadata: { LicenseShortName: { value: lic }, Artist: { value: '<b>Ann</b>' } } }] });
+  let n = 0; const fake = async () => ({ ok: true, json: async () => (++n < 3 ? { error: { info: 'busy' } } : { query: { pages: [page('A', 'Public domain'), page('B', 'Fair use')] } }) });
+  assert.deepEqual((await findPhotos('x', { fetchImpl: fake, pause: 1 })).map((p) => [p.title, p.by]), [['A', 'Ann']]);
+  await assert.rejects(findPhotos('x', { fetchImpl: async () => ({ ok: true, json: async () => ({ error: { info: 'busy' } }) }), pause: 1 }), /busy/);
+  await assert.rejects(getPhoto('https://evil.example/a.jpg'), /Only pictures/);
+});
 test('server: hold, send, wait, push, and the locks', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hw-')), s = await startServer(dir, { keyFile: join(dir, 'key', '.env') }), url = `http://127.0.0.1:${s.port}`;
   const call = async (p, body, headers = {}) => { const r = await fetch(url + p, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-heartwood': s.token, ...headers }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
@@ -62,5 +77,5 @@ test('server: hold, send, wait, push, and the locks', async () => {
 test('server: a GEDCOM import keeps the links, and the tree survives a restart', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hw-')); let s = await startServer(dir); const go = (p, body, h = {}) => fetch(`http://127.0.0.1:${s.port}${p}`, { method: body ? 'POST' : 'GET', headers: { 'x-heartwood': s.token, ...h }, body }).then((r) => r.json());
   const r = await go('/api/upload', writeGedcom(sampleTree()), { 'x-name': 'family.ged' }); assert.equal(r.skipped, 0); s.stop(); s = await startServer(dir);
-  const t = await go('/api/state'); assert.equal(Object.keys(t.people).length, 49); assert.equal(Object.values(t.people).filter((p) => p.father).length, Object.values(sampleTree().people).filter((p) => p.father).length); s.stop();
+  const t = await go('/api/state'); assert.equal(Object.keys(t.people).length, Object.keys(sampleTree().people).length); assert.equal(Object.values(t.people).filter((p) => p.father).length, Object.values(sampleTree().people).filter((p) => p.father).length); s.stop();
 });

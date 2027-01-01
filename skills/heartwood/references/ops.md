@@ -13,15 +13,16 @@
 |---|---|
 | `person` | `id` to change someone, leave out to add. `given`, `surname` (at birth), `altNames`, `sex` (male, female), `birth`, `death`, `occupation`, `note`, `certainty`, `sources`, `why`, `parentOf` + `as`, `father`, `mother`, `spouses`, `living` |
 | `source` | `title` and one of `url`, `reference`, `file`. Also `archive`, `date`, `language`, `original`, `translation`, `note`, `people`. For a dropped file use the `file` name from the event |
-| `story` | `title`, `text`, `year`, `place`, `people`, `sources`, `certainty` |
-| `famous` | `name`, `known`, `years`, `relation`, `sources`, `path`: a list from the root to them, each `{"id" or "name", "certainty", "sources", "note"}`. Put "Shared ancestor" in the note of that person |
+| `story` | `title`, `text` (blank line between paragraphs), `year`, `place`, `people`, `sources`, `certainty`, `images` (a list: the first is the cover, the others sit between paragraphs) |
+| `place` | `place` exactly as written in `birth.place`, `text` (one or two lines on the town and the family), `photo`. Shows on the map's journey |
+| `famous` | `photo`, `name`, `known`, `years`, `relation`, `sources`, `path`: a list from the root to them, each `{"id" or "name", "certainty", "sources", "note"}`. Put "Shared ancestor" in the note of that person |
 | `plan` | `steps`: the whole list, each `{"id", "title", "why", "state", "result", "region"}`. States: done, doing, next, skipped |
 | `step` | `id`, `state`, `result` |
 | `task` | `title`, `why`, `look`, `url`, `site`, `fields` as `[["Surname", "Roth"]]`. For a relative: `"kind": "relative"` and `question`. To close one: `id` and `"state": "done"` |
 | `say` | `text` |
 | `remove` | `kind` (people, stories, famous, sources), `id`. Only your own finds that the family has not kept yet |
 
-- Always give `birth.region`: the country or land **at that time**, such as Galicia, Russian Empire or England. Origins and ring colours use it.
+- Always give `birth.region`: the country or land **at that time**, such as Galicia, Russian Empire or England. The Origins map and the fan's colours use it.
 - Give `lat` and `lng` for a birthplace, so it shows on the map.
 - `why` is the line the user reads next to "Keep" and "Not our family". One plain sentence.
 - `proven` without `sources` is saved as `possible`.

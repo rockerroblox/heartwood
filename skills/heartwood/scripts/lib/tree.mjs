@@ -5,7 +5,7 @@ const NOW = () => new Date().toISOString();
 
 export const empty = (name = 'My family') => ({
   version: 1, name, root: null, sample: false, rev: 0,
-  people: {}, stories: {}, famous: {}, sources: {}, tasks: {}, plan: [], activity: [], regions: [],
+  people: {}, stories: {}, famous: {}, sources: {}, tasks: {}, places: {}, plan: [], activity: [], regions: [],
   agent: { state: 'waiting', text: '', seen: null },
 });
 
@@ -48,6 +48,14 @@ function event(v) {
   for (const k of ['lat', 'lng']) if (v[k] !== '' && v[k] != null && Number.isFinite(+v[k])) out[k] = +v[k];
   if (Math.abs(out.lat) > 90 || Math.abs(out.lng) > 180) { delete out.lat; delete out.lng; }
   return Object.keys(out).length ? out : null;
+}
+
+// A picture is a file in the tree's folder. A credit and a source page say where it came from.
+export function picture(v) {
+  if (!v) return null;
+  const file = String(typeof v === 'string' ? v : v.file || '');
+  if (!/^(sample:)?[\p{L}\p{N}][\p{L}\p{N}._-]{0,120}$/u.test(file)) throw new Error('A picture needs the "file" name that "photos --get" or an upload gave you');
+  return { file, caption: text(v.caption, 300) || '', credit: text(v.credit, 200) || '', source: v.source ? safeUrl(v.source) : '' };
 }
 
 function wouldLoop(tree, child, parent) {
@@ -93,6 +101,7 @@ export function apply(tree, ops, who = 'agent') {
           else if (k === 'living') p.living = op.living == null ? undefined : !!op.living;
           else if (k !== 'certainty') p[k] = text(op[k]);
         }
+        if ('photo' in op) p.photo = picture(op.photo);
         p.certainty = grade(op.certainty ?? p.certainty, p.sources);
         t.people[id] = p;
         for (const k of ['father', 'mother']) if (p[k]) {
@@ -141,6 +150,7 @@ export function apply(tree, ops, who = 'agent') {
         const s = { ...(old || { id, by: who, added: NOW(), people: [] }) };
         for (const k of ['title', 'archive', 'reference', 'date', 'language', 'original', 'translation', 'note', 'file', 'kind']) if (k in op) s[k] = text(op[k], k === 'original' || k === 'translation' ? 12000 : 500);
         if ('url' in op) s.url = safeUrl(op.url);
+        if ('photo' in op) s.photo = picture(op.photo);
         if (op.people) s.people = op.people.map((p) => need('people', p, 'person').id);
         if (!s.title) throw new Error('A record needs a title');
         if (!s.url && !s.file && !s.reference) throw new Error(`"${s.title}" needs a url, a file or an archive reference, so the family can check it`);
@@ -156,6 +166,8 @@ export function apply(tree, ops, who = 'agent') {
         for (const k of ['title', 'text', 'year', 'place', 'name', 'known', 'relation', 'years']) if (k in op) x[k] = text(op[k], k === 'text' ? 8000 : 300);
         if (op.people) x.people = op.people.map((p) => need('people', p, 'person').id);
         if (op.sources) x.sources = sources(op.sources);
+        if (op.images) x.images = op.images.slice(0, 12).map(picture).filter(Boolean);
+        if ('photo' in op) x.photo = picture(op.photo);
         if (op.path) x.path = op.path.map((s) => ({ id: s.id ? need('people', s.id, 'person').id : null, name: text(s.name || (s.id ? fullName(t.people[s.id]) : 'Unknown'), 120), certainty: grade(s.certainty, s.sources ? sources(s.sources) : []), note: text(s.note, 200) }));
         x.certainty = grade(op.certainty ?? x.certainty, x.sources);
         if (box === 'famous') {
@@ -167,6 +179,10 @@ export function apply(tree, ops, who = 'agent') {
         t[box][id] = x; if (who === 'agent') x.review = true;
         if (!old && who === 'agent') say(op.op, box === 'famous' ? `Found a link to ${x.name}` : `Wrote “${x.title}”`, id);
         out.push(id); break;
+      }
+      case 'place': { // what a town looked like, and a line or two about it
+        const key = text(op.place, 160); if (!key || ['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error('A place needs its name, as written in the tree');
+        const x = { ...(Object.hasOwn(t.places ||= {}, key) ? t.places[key] : {}) }; if ('text' in op) x.text = text(op.text, 800); if ('photo' in op) x.photo = picture(op.photo); t.places[key] = x; break;
       }
       case 'plan': // the whole plan, in order
         t.plan = (op.steps || []).slice(0, 40).map((s, i) => ({ id: s.id || `step-${i + 1}`, title: text(s.title, 160), why: text(s.why, 300), state: ['done', 'doing', 'next', 'skipped'].includes(s.state) ? s.state : 'next', result: text(s.result, 300), region: text(s.region, 30) })); break;
@@ -205,7 +221,10 @@ export function withoutLiving(tree) {
   for (const [id, f] of Object.entries(t.famous)) { f.path = f.path.map((s) => (hide.has(s.id) ? { ...s, name: 'Living', note: '' } : s)); if (mentions(f)) delete t.famous[id]; }
   for (const x of [...Object.values(t.people), ...Object.values(t.famous), ...Object.values(t.stories)]) x.sources = (x.sources || []).filter((s) => t.sources[s]);
   for (const p of Object.values(t.people)) if (mentions(p)) { delete p.note; delete p.why; }
-  for (const s of Object.values(t.sources)) delete s.file;
+  for (const s of Object.values(t.sources)) { delete s.file; if (!s.photo?.source) delete s.photo; }
+  // A family's own photos can show living people. Only published pictures go along.
+  for (const x of Object.values(t.stories)) x.images = (x.images || []).filter((i) => i.source);
+  for (const x of Object.values(t.places || {})) if (!x.photo?.source) delete x.photo;
   Object.assign(t, { tasks: {}, plan: [], activity: [], agent: { state: 'off', text: '' } });
   return t;
 }

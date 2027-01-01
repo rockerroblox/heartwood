@@ -57,6 +57,19 @@ HW ask gesher --surname Roth --given Chaja --place Brody --from 1890 --to 1900 -
 - At most three open tasks at a time. Say exactly what to look for. Keep going on other steps meanwhile.
 - Some questions only a relative can answer. Push a `task` with `"kind": "relative"` and one simple question.
 
+### Pictures
+
+Stories and places look empty without them. Look for one whenever you add a story, or find a new town.
+
+```bash
+HW photos "Brody 1900"            # free historical pictures from Wikimedia Commons. Two or three words work best
+HW photos "Brody 1900" --get 2    # saves number 2 and prints the picture to push
+```
+
+- Put the printed object in `images` of a `story`, or `photo` of a `place`, `source` or `famous`. Keep its credit.
+- Write a caption that says what the picture shows, with its real place and year. Never suggest that strangers in an old photo are the user's family.
+- Only the family's own photos go on a person. The user adds those by clicking the round portrait.
+
 ## 4. What counts as proof
 
 - **proven**: you read the record itself, and it names this person and fits on at least two other facts (age, place, parents, partner, work). Needs `sources`.

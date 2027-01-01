@@ -4,7 +4,7 @@
 
 You add what you know. Your agent does the research, and every person it finds joins the tree in front of you, with the record that proves it.
 
-![The rings view with an invented example family](docs/rings.png)
+![The fan chart with an invented example family](docs/fan.png)
 
 ## Start
 
@@ -17,10 +17,10 @@ Just want to look? Run `npm run demo`. Everyone in that family is invented.
 
 ## What you get
 
-- **Rings and Tree**: two ways to see everyone. Each ring is one generation.
-- **Places**: press play and watch the family move across the map.
-- **Origins**: where each generation was born.
-- **Stories**: what a record proves, and what is still a family memory.
+- **Tree**: a fan chart, or branches that grow like a real tree. Zoom in and the names appear.
+- **Stories**: told like a magazine, with old photographs of the places.
+- **Places**: follow your family from town to town on a map. Switch to Origins to see where each generation was born.
+- **Records**: the original words, a translation, and where to find the paper.
 - **Famous**: well-known relatives, with every step between you.
 - **Plan**: what your agent is doing and what comes next. Reorder or skip steps.
 - **Your turn**: many archives only let people search. Heartwood gets the search ready, you open it, and you drop the page in. Your agent reads it.
@@ -35,7 +35,7 @@ Heartwood reads the web with [Context.dev](https://www.context.dev). It works wi
 ## Your family's data
 
 - The tree and your files are saved on your computer, in `~/Heartwood`.
-- Your agent sees what you send it, so your AI provider does too. Web searches go to Context.dev.
+- Your agent sees what you send it, so your AI provider does too. Web searches go to Context.dev, and picture searches go to Wikimedia Commons.
 - Living people's full names are kept out of web searches and out of shared copies. Check a shared copy yourself before you post it.
 
 ## What it can't do

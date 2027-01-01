@@ -3,7 +3,7 @@ import { empty } from './tree.mjs';
 const P = { manchester: ['Manchester, England', 53.48, -2.24, 'England'], oldham: ['Oldham, England', 53.54, -2.12, 'England'], halifax: ['Halifax, England', 53.72, -1.86, 'England'], whitby: ['Whitby, England', 54.49, -0.61, 'England'], krakow: ['Kraków, Galicia', 50.06, 19.94, 'Galicia'], tarnow: ['Tarnów, Galicia', 50.01, 20.99, 'Galicia'], lublin: ['Lublin, Poland', 51.25, 22.57, 'Poland'], kielce: ['Kielce, Poland', 50.87, 20.63, 'Poland'], newyork: ['New York, USA', 40.71, -73.99, 'United States'], brody: ['Brody, Galicia', 50.08, 25.15, 'Galicia'], lwow: ['Lwów, Galicia', 49.84, 24.03, 'Galicia'], odessa: ['Odessa, Russian Empire', 46.48, 30.72, 'Russian Empire'], petersburg: ['St Petersburg, Russian Empire', 59.94, 30.31, 'Russian Empire'], tver: ['Tver, Russian Empire', 56.86, 35.9, 'Russian Empire'], kazan: ['Kazan, Russian Empire', 55.79, 49.11, 'Russian Empire'], boston: ['Boston, USA', 42.36, -71.06, 'United States'], cork: ['Cork, Ireland', 51.9, -8.47, 'Ireland'], vilna: ['Vilna, Russian Empire', 54.69, 25.28, 'Russian Empire'] };
 const ev = (date, p) => { const [place, lat, lng, region] = P[p] || []; return { date: String(date), ...(place ? { place, lat, lng, region } : {}) }; };
 // path: f father, m mother. "fm" is the father's mother.
-const rows = [
+const seeds = [
   ['', 'Nina', 'Ashworth', 1994, 'manchester'],
   ['f', 'Daniel', 'Ashworth', 1962, 'manchester'], ['m', 'Rachel', 'Halpern', 1965, 'newyork'],
   ['ff', 'Peter', 'Ashworth', 1931, 'oldham', 2004, 'Mill engineer'], ['fm', 'Halina', 'Wrona', 1934, 'krakow', 2011, 'Seamstress'],
@@ -26,11 +26,43 @@ const rows = [
   ['mmfff', 'Ivan', 'Sokolov', 1835, 'tver', 1892], ['mmfmf', 'Dmitri', 'Orlov', 1848, 'kazan', 1909], ['mmfmm', 'Anna', 'Belova', 1852, 'odessa', 1920],
   ['ffmmff', 'Thomas', 'Storr', 1812, 'whitby', 1870, 'Whaler'], ['fmffff', 'Maciej', 'Wrona', 1806, 'tarnow', 1865], ['mfffff', 'Hersz', 'Halpern', 1808, 'brody', 1871],
 ];
+// The lines go on past the people above, so the example shows what a well-researched tree looks like.
+const POOL = {
+  ff: { depth: 10, go: .97, towns: ['oldham', 'manchester', 'halifax', 'whitby'], m: 'William John Thomas James Robert George Henry Samuel Edward Joseph Richard Matthew'.split(' '), f: 'Mary Elizabeth Ann Sarah Jane Hannah Alice Margaret Ellen Martha Grace Agnes'.split(' '), s: 'Hartley Schofield Buckley Whitehead Kershaw Ogden Lees Butterworth Mellor Greenwood Sutcliffe Barker Harland Dobson Pickering Chadwick Taylor Wrigley Garside Hopwood'.split(' ') },
+  fm: { depth: 10, go: .95, towns: ['tarnow', 'krakow', 'kielce', 'lublin'], m: 'Jan Józef Wojciech Maciej Franciszek Andrzej Stanisław Kazimierz Michał Szymon Walenty Błażej'.split(' '), f: 'Maria Anna Katarzyna Agnieszka Zofia Marianna Regina Jadwiga Franciszka Barbara Tekla Rozalia'.split(' '), s: 'Kozioł Pawlik Mazur Wójcik Gawron Sroka Kania Stachura Nowak Bielak Cygan Jarosz Kulig Mróz Sikora Zięba Baran Gołąb'.split(' ') },
+  mf: { depth: 8, go: .93, towns: ['brody', 'lwow'], m: 'Abraham Izak Jakub Mojżesz Samuel Leib Hersz Dawid Chaim Salomon Mendel Josef'.split(' '), f: 'Sara Rywka Chaja Ester Gitla Feiga Malka Rachel Lea Mindel Hinde Perl'.split(' '), s: 'Kessler Landau Sperber Margulies Rappaport Horowitz Byk Nathansohn Kahane Ginsberg Rosenfeld Weiss'.split(' ') },
+  mm: { depth: 9, go: .93, towns: ['tver', 'petersburg', 'kazan', 'odessa'], m: 'Ivan Pyotr Nikolai Dmitri Aleksei Fyodor Grigori Mikhail Vasili Stepan Yakov Andrei'.split(' '), f: 'Anna Maria Yelena Praskovya Natalya Tatyana Avdotya Darya Irina Marfa Ksenia Olga'.split(' '), s: 'Orlov Belov Kuznetsov Morozov Volkov Smirnov Zaitsev Lebedev Novikov Golubev Vinogradov Ryabov'.split(' ') },
+};
+function deepen(rows) {
+  let seed = 41; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, any = (l) => l[Math.floor(rnd() * l.length)];
+  const all = [...rows], has = new Set(rows.map((r) => r[0]));
+  for (let n = 0; n < all.length; n++) {
+    const [k, , surname, born, place] = all[n], o = POOL[k.slice(0, 2)];
+    if (k.length < 3 || !o || k.length >= o.depth || k.startsWith('mmm')) continue;
+    for (const x of ['f', 'm']) {
+      if (has.has(k + x) || rnd() > o.go - Math.max(0, k.length - 5) * .05) continue;
+      const fam = x === 'f' ? surname : any(o.s), ru = k.startsWith('mm'), last = ru ? (x === 'f' ? fam.replace(/([oe]v)a$/, '$1') : fam.replace(/a$/, '') + 'a') : fam;
+      const y = born - 23 - Math.floor(rnd() * 13); has.add(k + x); all.push([k + x, any(o[x === 'f' ? 'm' : 'f']), last, y, rnd() < .68 ? place : any(o.towns), y + 34 + Math.floor(rnd() * 46)]);
+    }
+  }
+  return all;
+}
+const C = 'https://commons.wikimedia.org/wiki/File:';
+const PICS = {
+  boat: ['boat.jpg', 'Beaching the Gratitude, 1890s', 'Frank Meadow Sutcliffe, public domain', C + 'Frank_Meadow_Sutcliffe_-_Beaching_the_Gratitude_-_Google_Art_Project.jpg'],
+  brody: ['brody.jpg', 'The market square in Brody, 1914', 'Unknown photographer, public domain', C + 'Market_square_of_Brody_(western_Ukraine),_1914.jpg'],
+  newyork: ['newyork.jpg', 'Mulberry Street, New York, around 1900', 'Detroit Publishing Co., public domain', C + 'Mulberry_Street_NYC_c1900_LOC_3g04637u_edit.jpg'],
+  ellis: ['ellis.jpg', 'Arrivals at Ellis Island, 1902', 'Unknown photographer, public domain', C + 'Ellis_island_1902.jpg'],
+  tarnow: ['tarnow.jpg', 'Tarnów on a postcard from around 1900', 'Unknown publisher, public domain', C + 'Tarn%C3%B3w_-_Og%C3%B3lny_widok_-_Totalansicht.jpg'],
+  petersburg: ['petersburg.jpg', 'Nevsky Prospekt, St Petersburg, 1890s', 'Unknown photographer, public domain', C + 'SPB_Nevsky_Prospekt_and_Admiralty_1890-1900.jpg'],
+};
+const photo = (file, caption, credit, source) => ({ file: `sample:${file}`, caption, credit, source });
 export function sampleTree() {
+  const rows = deepen(seeds);
   const t = { ...empty('The Ashworth example'), sample: true, root: 'p', regions: ['uk', 'us', 'poland', 'galicia', 'jewish', 'russia'] };
   const has = new Set(rows.map((r) => r[0]));
   rows.forEach(([k, given, surname, born, place, died, occupation], i) => {
-    const g = k.length, certainty = g < 2 ? 'told' : ['mffm', 'fmmff', 'mfmff', 'mmfmm', 'fmffff', 'mfffff'].includes(k) ? 'possible' : g > 3 && i % 3 === 0 ? 'likely' : 'proven';
+    const g = k.length, certainty = g < 2 ? 'told' : ['mffm', 'fmmff', 'mfmff', 'mmfmm', 'fmffff', 'mfffff'].includes(k) ? 'possible' : g > 5 && (i * 7) % 11 < g - 5 ? 'possible' : g > 3 && i % 3 === 0 ? 'likely' : 'proven';
     t.people[`p${k}`] = { id: `p${k}`, given, surname, sex: !k || k.endsWith('m') ? 'female' : 'male', birth: ev(born, place), ...(died ? { death: { date: String(died) } } : {}), ...(g > 2 ? { living: false } : {}), occupation, certainty, spouses: [], sources: [], father: has.has(`${k}f`) ? `p${k}f` : null, mother: has.has(`${k}m`) ? `p${k}m` : null, by: 'agent' };
   });
   for (const k of has) if (k.endsWith('f') && has.has(`${k.slice(0, -1)}m`)) { const a = `p${k}`, b = `p${k.slice(0, -1)}m`; t.people[a].spouses = [b]; t.people[b].spouses = [a]; }
@@ -44,6 +76,10 @@ export function sampleTree() {
   story('bookbinder', 'The bookbinder who crossed with two presses', '1921', 'Brody to New York', 'Mojżesz Halpern was 23 when he left Brody. The passenger list gives his trade as bookbinder and an uncle on Rivington Street as his contact.\n\nThe family says he brought two small presses with him. No record mentions them, so that part is still a family memory.', ['pmff', 'pmffff'], ['halpern-manifest'], 'likely', true);
   story('violin', 'A violin for a winter coat', '1919', 'St Petersburg', 'Vera used to say that her father Andrei sold his violin for a coat on the way out of Russia, and played borrowed instruments for the next eleven years.\n\nNobody has found a record of it yet. Ask the Boston side whether a photograph of the second violin survives.', ['pmmf', 'pmm'], [], 'told');
   story('storr', 'Three generations of Whitby ships', '1845', 'Whitby', 'Thomas Storr went to sea on whalers. His son Robert stayed on land and repaired them. His granddaughter Hannah moved inland to Halifax and married a man who made clogs.', ['pffmmff', 'pffmmf', 'pffmm'], [], 'likely');
+  const p = (k) => photo(...PICS[k]);
+  story('wrona', 'The same field for three hundred years', '1838', 'Tarnów', 'Every Wrona in this tree was born within a day’s walk of Tarnów until 1934. The registers give the same house number for five generations in a row.\n\nThen Halina was born in Kraków, and by 1962 her son was a Manchester boy.', ['pfmfff', 'pfmf', 'pfm'], ['wrona-baptism'], 'likely');
+  t.stories.bookbinder.images = [p('ellis'), p('brody'), p('newyork')]; t.stories.violin.images = [p('petersburg')]; t.stories.storr.images = [p('boat')]; t.stories.wrona.images = [p('tarnow')];
+  t.places = { 'Brody, Galicia': { text: 'A border town of merchants, where the Halperns sold paper.', photo: p('brody') }, 'New York, USA': { text: 'Mojżesz landed in 1921 and found work binding books.', photo: p('newyork') }, 'Tarnów, Galicia': { text: 'Three hundred years of Wronas in one parish.', photo: p('tarnow') }, 'Whitby, England': { text: 'The Storrs went to sea, then mended the boats.', photo: p('boat') }, 'St Petersburg, Russian Empire': { text: 'Andrei played the violin here until 1919.', photo: p('petersburg') } };
   t.famous.ignacy = { id: 'ignacy', name: 'Ignacy Wrona', known: 'Mapmaker in this example family', years: '1872 to 1937', relation: 'Great-great-granduncle', certainty: 'likely', sources: [], people: [], path: [{ id: 'p', name: 'Nina Ashworth', certainty: 'told' }, { id: 'pf', name: 'Daniel Ashworth', certainty: 'proven' }, { id: 'pfm', name: 'Halina Wrona', certainty: 'proven' }, { id: 'pfmf', name: 'Stanisław Wrona', certainty: 'proven' }, { id: 'pfmff', name: 'Jan Wrona', certainty: 'proven' }, { id: 'pfmfff', name: 'Wojciech Wrona', certainty: 'likely', note: 'Shared ancestor' }, { id: 'ignacy', name: 'Ignacy Wrona', certainty: 'likely' }] };
   t.plan = [
     { id: 'a', title: 'Trace the Wrona family in Tarnów', why: 'Baptisms name both parents', state: 'done', result: 'Found three generations', region: 'galicia' },
