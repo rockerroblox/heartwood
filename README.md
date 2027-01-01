@@ -1,50 +1,158 @@
-# Heartwood
+<div align="center">
 
-**Drop one skill into your agent. A family tree creator opens. Watch your family fade in.**
+<img src="docs/banner.webp" alt="Heartwood. Grow your family tree with your AI agent. Behind the title, a pastel fan chart of ancestors" width="100%">
 
-You add what you know. Your agent does the research, and every person it finds joins the tree in front of you, with the record that proves it.
+<br><br>
 
-![The fan chart with an invented example family](docs/fan.png)
+**Drop one skill into your agent. A family tree opens. Watch your family fade in.**
+
+[![Agent Skill](https://img.shields.io/badge/agent-skill-b9dbb4?style=for-the-badge&labelColor=2a2924)](skills/heartwood/SKILL.md)
+[![Node.js 20+](https://img.shields.io/badge/node-20%2B-afc7d5?style=for-the-badge&labelColor=2a2924&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-d8bdb9?style=for-the-badge&labelColor=2a2924)](package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-cfc5ae?style=for-the-badge&labelColor=2a2924)](LICENSE)
+
+[![Reads the web with Context.dev](https://img.shields.io/badge/reads%20the%20web%20with-Context.dev-54774f?style=for-the-badge&labelColor=2a2924)](https://www.context.dev)
+
+[**Start**](#start) · [**What you get**](#what-you-get) · [**How it works**](#how-it-works) · [**Context.dev**](#powered-by-contextdev) · [**Privacy**](#your-familys-data)
+
+<br>
+
+<img src="docs/demo.gif" alt="The tree grows ring by ring, then shows a great-grandfather, a map of origins, an illustrated story and the checklist" width="100%">
+
+<sub>Everyone in this example family is invented. The photographs are real, and in the public domain.</sub>
+
+</div>
 
 ## Start
 
-1. Copy `skills/heartwood` into your agent's skills folder. For Claude Code that is `~/.claude/skills/heartwood`.
-2. Say: **"Open my family tree."**
+**1. Add the skill**
 
-That's all. You need an agent that runs on your computer and [Node.js](https://nodejs.org) 20 or newer. There is nothing else to install.
+```bash
+npx skills add rockerroblox/heartwood
+```
 
-Just want to look? Run `npm run demo`. Everyone in that family is invented.
+**2. Tell your agent**
+
+```text
+Open my family tree
+```
+
+That's all. The page asks you a few questions, and your agent gets to work. You need an agent that runs on your computer and [Node.js](https://nodejs.org) 20 or newer.
+
+<details>
+<summary>Install by hand, or just look around</summary>
+
+<br>
+
+Copy `skills/heartwood` into your agent's skills folder. For Claude Code that is `~/.claude/skills/heartwood`.
+
+To see the example family, download this repository and run:
+
+```bash
+npm run demo
+```
+
+</details>
 
 ## What you get
 
-- **Tree**: a fan chart, or branches that grow like a real tree. Zoom in and the names appear.
-- **Stories**: told like a magazine, with old photographs of the places.
-- **Places**: follow your family from town to town on a map. Switch to Origins to see where each generation was born.
-- **Records**: the original words, a translation, and where to find the paper.
-- **Famous**: well-known relatives, with every step between you.
-- **Plan**: what your agent is doing and what comes next. Reorder or skip steps.
-- **Checklist**: the records your agent needs and can't open itself, each with its links. Paste a screenshot, and your agent reads it and ticks it off. The best one to do next pops up in the corner.
-- **Outlines**: sketch someone by role, like "Grandad's sister", and your agent tries to find out who they were.
-- **While you were away**: come back and watch the new people fade in.
-- **Save and share**: a picture, a family page in one file, or a GEDCOM file for other programs.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/stories.webp" alt="A story page with a photograph of arrivals at Ellis Island">
+<h3>Stories with real pictures</h3>
+Told like a magazine, with old photographs of the places. Each one says what a record proves, and what is still a family memory.
+</td>
+<td width="50%" valign="top">
+<img src="docs/origins.webp" alt="A map with a circle for each homeland, sized by its share">
+<h3>Where you come from</h3>
+Follow your family from town to town on a map. Switch to Origins to see where each generation was born.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/checklist.webp" alt="A checklist of records with links to the sites that may hold them">
+<h3>A checklist, with links</h3>
+Some archives only let people in. Open the link, paste a screenshot, and your agent reads it and ticks it off.
+</td>
+<td valign="top">
+<img src="docs/outline.webp" alt="A dashed outline of a person, with the best clue so far">
+<h3>People you half remember</h3>
+Sketch someone as "Grandad's sister who went to Canada". Your agent tries to find out who she was.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/branches.webp" alt="The family as branches growing upwards">
+<h3>Two ways to see everyone</h3>
+A fan chart, or branches that grow like a real tree. Colour them by grandparent, by origin or by how sure you are.
+</td>
+<td valign="top">
+<img src="docs/tree.webp" alt="The fan chart, with a small pop-up asking for a record">
+<h3>A nudge when it needs you</h3>
+A small pop-up brings you the next record that would help most. Come back later, and watch the new people fade in.
+</td>
+</tr>
+</table>
 
-It has guides for the UK, the US, Poland, Galicia, Jewish families, and Russia and Ukraine.
+**Also in there:** well-known relatives with every step between you, a plan you can reorder, the original words of each record with a translation, and exports as a picture, a one-file family page or a GEDCOM file.
 
-## Who reads what
+## How it works
 
-**[Context.dev](https://www.context.dev) reads the open web for your agent.** It searches, reads town histories, old newspapers and archive guides. It works without a key, up to a daily limit. A free key gives you more.
+```mermaid
+flowchart LR
+    A("You add<br/>what you know") --> B("Your agent<br/>makes a plan")
+    B --> C("Context.dev reads<br/>the open web")
+    B --> D("You open the sites<br/>that only let people in")
+    C --> E("New people<br/>fade into the tree")
+    D --> E
+    E --> F("You keep them,<br/>or say not ours")
+    F --> B
+    classDef sand fill:#cfc5ae,stroke:#a8946b,color:#2a2924
+    classDef green fill:#b9dbb4,stroke:#74a56c,color:#2a2924
+    classDef blue fill:#afc7d5,stroke:#6c97af,color:#2a2924
+    classDef rose fill:#d8bdb9,stroke:#bb8079,color:#2a2924
+    class A,F sand
+    class B,C green
+    class D blue
+    class E rose
+```
 
-**You open the sites that only let people in**, such as FamilySearch, Ancestry, Geneteka and JewishGen. Heartwood never opens those by itself. It checks a register of more than 200 archives and each site's own rules before it reads a page, and it stays out if the rules are not clear.
+It comes with guides for the **UK and Ireland, the United States, Poland, Galicia, Jewish families, and Russia and Ukraine**: which records exist, who keeps them, what the towns used to be called, and how names change between languages.
+
+**It doesn't guess.** Your agent can only call something proven when a record backs it. Everything else is marked as likely, a lead or a family memory.
+
+## Powered by Context.dev
+
+<div align="center">
+
+[![Get a free Context.dev key](https://img.shields.io/badge/Get%20a%20free%20key-context.dev-54774f?style=for-the-badge&labelColor=2a2924)](https://www.context.dev/dashboard/api-keys)
+
+</div>
+
+[**Context.dev**](https://www.context.dev) is how your agent reads the web. It searches and reads town histories, old newspapers, cemetery lists and archive guides, and turns each page into clean text.
+
+- **No key needed to start.** You get a daily allowance.
+- **A free key gives you more.** [Create one here](https://www.context.dev/dashboard/api-keys), then add it under **Family Tree → Connect Context.dev**.
+- **It stays where it's allowed.** Before it reads a page, Heartwood checks a register of more than 200 archives and the site's own rules. If the rules aren't clear, it stays out and puts the record on your checklist instead.
 
 ## Your family's data
 
-- The tree and your files are saved on your computer, in `~/Heartwood`.
-- Your agent sees what you send it, so your AI provider does too. Web searches go to Context.dev, and picture searches go to Wikimedia Commons.
-- Living people's full names are kept out of web searches and out of shared copies. Check a shared copy yourself before you post it.
+- Your tree and files are saved on your computer, in `~/Heartwood`.
+- Your agent sees what you send it, so your AI provider does too. Web searches go to [Context.dev](https://www.context.dev), and picture searches go to Wikimedia Commons.
+- Living people's full names are kept out of web searches and shared copies. Check a shared copy yourself before you post it.
 
-## What it can't do
+## Good to know
 
-- Many records are not online, or cost money. Heartwood tells you where they are.
+- Many records aren't online, or cost money. Heartwood tells you where they are.
 - AI misreads old handwriting. Look at the original before you trust a name.
+- Some sites have rules about what you can do with their pages. Check them before you upload one.
 
-MIT licence. [Credits](NOTICE.md).
+## Credits
+
+The fan chart is inspired by [Tyler Beauchamp's family tree](https://x.com/TylerJBeauchamp/status/2135126507156906114), and the stories and map by [Alex Volkov's family books](https://x.com/altryne/status/2135834412248174857). The archive register comes from the [Ethical Genealogy Agent Kit](https://github.com/starl3xx/ethical-genealogy-agent-kit). Everything else is listed in [NOTICE.md](NOTICE.md).
+
+<div align="center">
+<br>
+<sub>MIT licence. Made with <a href="https://www.context.dev">Context.dev</a>.</sub>
+</div>
