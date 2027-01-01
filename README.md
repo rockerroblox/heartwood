@@ -6,6 +6,8 @@
 
 **Drop one skill into your agent. A family tree opens. Watch your family fade in.**
 
+[![Tests](https://img.shields.io/github/actions/workflow/status/rockerroblox/heartwood/test.yml?branch=main&style=for-the-badge&labelColor=2a2924&color=b9dbb4&label=tests)](https://github.com/rockerroblox/heartwood/actions/workflows/test.yml)
+[![Stars](https://img.shields.io/github/stars/rockerroblox/heartwood?style=for-the-badge&labelColor=2a2924&color=dccb9c)](https://github.com/rockerroblox/heartwood/stargazers)
 [![Agent Skill](https://img.shields.io/badge/agent-skill-b9dbb4?style=for-the-badge&labelColor=2a2924)](skills/heartwood/SKILL.md)
 [![Node.js 20+](https://img.shields.io/badge/node-20%2B-afc7d5?style=for-the-badge&labelColor=2a2924&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-d8bdb9?style=for-the-badge&labelColor=2a2924)](package.json)
